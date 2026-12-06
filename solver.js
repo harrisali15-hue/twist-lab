@@ -14,7 +14,7 @@ function make(stage,onTap){const cube=document.createElement('div');cube.classNa
  stage.addEventListener('pointerdown',e=>{d={x:e.clientX,y:e.clientY,m:0};cube.classList.add('drag')});
  addEventListener('pointermove',e=>{if(!d)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;d.x=e.clientX;d.y=e.clientY;d.m+=Math.abs(dx)+Math.abs(dy);if(d.m>6)o.view(Math.max(-89,Math.min(89,o.a-dy*.6)),o.b+dx*.6)});
  addEventListener('pointerup',e=>{if(!d)return;cube.classList.remove('drag');const t=document.elementFromPoint(e.clientX,e.clientY);if(d.m<=6&&onTap&&t&&t.dataset&&t.dataset.i)onTap(+t.dataset.i);d=null});
- o.paint=(st,hl,sym)=>{o.els.forEach((el,k)=>{const c=st[k];el.style.background=c?COL[c]:'';el.className='s'+(hl&&FACES[Math.floor(k/9)]===hl?' hl':'');el.textContent=hl&&k%9===4&&FACES[Math.floor(k/9)]===hl?sym:''})};
+ o.paint=(st,hl,sym)=>{o.els.forEach((el,k)=>{const c=st[k];el.style.backgroundColor=c?COL[c]:'';el.className='s'+(hl&&FACES[Math.floor(k/9)]===hl?' hl':'');el.textContent=hl&&k%9===4&&FACES[Math.floor(k/9)]===hl?sym:''})};
  return o}
 const ed=make(q('#stage'),i=>{if(i%9!==4){S[i]=sel;face=FACES[Math.floor(i/9)];refresh()}});
 const rs=make(q('#stage2'));
@@ -60,37 +60,54 @@ function steps(){const side=mirror?'left':'right',same='Turn it <b>the same way 
  {l:['Turn the cube sideways so the face on the <b>'+side+'</b> of the picture swings round to face the camera. Keep '+chip('U')+' on top.'],see:['R','U','top edge']},
  {l:[same+' Keep '+chip('U')+' on top.'],see:['B','U','top edge']},
  {l:[same+' Keep '+chip('U')+' on top.'],see:['L','U','top edge']},
- {l:['Turn it the same way <b>one more time</b>. '+chip('F')+' points at the camera again (start position).','Now tilt the <b>top of the cube toward the camera</b> until the '+chip('U')+' centre faces the camera.'],see:['U','B','top edge','F','bottom edge']},
- {l:['Tilt the <b>top of the cube away from the camera</b>. First '+chip('F')+' comes back to face the camera – <b>keep tilting the same way</b> until the '+chip('D')+' centre faces the camera.'],see:['D','F','top edge','B','bottom edge']}]}
-let mirror=false,dflip=false;function applyMini(){q('#mini').style.transform=(mirror!==dflip)?'scaleX(-1)':''}
-function setMirror(m){mirror=m;q('#vid').style.transform=m?'scaleX(-1)':'';applyMini();if(!q('#cam').hidden)camStep();q('#mir').textContent=m?'↔ Mirrored: on':'↔ Mirrored: off'}
-let stream,si=0,raw={},buf=[],curId,tick;
+ {l:['Turn it the same way <b>one more time</b>. '+chip('F')+' points at the camera again.','Now tilt the <b>top of the cube toward the camera</b> until the '+chip('U')+' centre faces the camera.'],see:['U','B','top edge','F','bottom edge']},
+ {l:['Tilt the <b>top of the cube away from the camera</b>. '+chip('F')+' comes back to face the camera – <b>keep tilting the same way</b> until the '+chip('D')+' centre faces the camera.'],see:['D','F','top edge','B','bottom edge']}]}
+let mirror=false,dflip=false,auto=true;
+function applyMini(){q('#mini').style.transform=(mirror!==dflip)?'scaleX(-1)':''}
+function setMirror(m){mirror=m;q('#vid').style.transform=m?'scaleX(-1)':'';applyMini();q('#mir').textContent=m?'↔ Mirrored: on':'↔ Mirrored: off';if(!q('#cam').hidden)camStep()}
 function lab([r,g,b]){const f=v=>{v/=255;return v>.04045?Math.pow((v+.055)/1.055,2.4):v/12.92},R=f(r),G=f(g),B=f(b),h=t=>t>.008856?Math.cbrt(t):7.787*t+16/116,
  X=(.4124*R+.3576*G+.1805*B)/.95047,Y=.2126*R+.7152*G+.0722*B,Z=(.0193*R+.1192*G+.9505*B)/1.08883;return[116*h(Y)-16,500*(h(X)-h(Y)),200*(h(Y)-h(Z))]}
-const dist=(a,b)=>.35*(a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2;
+const dist=(a,b)=>.35*(a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2,hex=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16));
+const NOM=FACES.split('').map(F=>lab(hex(COL[F])));
+let stream,si=0,raw={},buf=[],curId,tick,refs=NOM.slice(),cd0=0,hold=0,sig='',stab=0;
+const cls=(rgb,R)=>{const l=lab(rgb);let b=0,bd=1e9,sd=1e9;R.forEach((r,i)=>{const d=dist(l,r);if(d<bd){sd=bd;bd=d;b=i}else if(d<sd)sd=d});return{L:FACES[b],d:bd,m:sd/(bd||1)}};
+const prog=make(q('#prog'));
 function sample(){const v=q('#vid'),cv=q('#cv'),vw=v.videoWidth,vh=v.videoHeight;if(!vw)return null;cv.width=vw;cv.height=vh;const x=cv.getContext('2d',{willReadFrequently:true});x.drawImage(v,0,0);
  const sc=Math.min(v.clientWidth/vw,v.clientHeight/vh),side=.6*Math.min(v.clientWidth,v.clientHeight)/sc,cell=side/3,x0=vw/2-side/2,y0=vh/2-side/2,out=[];
  for(let i=0;i<9;i++){const w=Math.max(2,Math.round(cell*.4)),d=x.getImageData(Math.round(x0+(i%3)*cell+cell*.3),Math.round(y0+Math.floor(i/3)*cell+cell*.3),w,w).data,px=[[],[],[]];
   for(let k=0;k<d.length;k+=4){px[0].push(d[k]);px[1].push(d[k+1]);px[2].push(d[k+2])}
   out.push(px.map(a=>{a.sort((p,r)=>p-r);return a[a.length>>1]}))}
  return out}
-function stopCam(){clearInterval(tick);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;q('#cam').hidden=true}
-function camStep(){const F=SC[si],st=steps()[si],sd=st.see;q('#step').innerHTML='<b>Face '+(si+1)+' of 6 – scan the '+chip(F)+' face</b><ol style="margin:6px 0;padding-left:20px">'+st.l.map(x=>'<li>'+x+'</li>').join('')+'</ol><div class="muted">You should see: '+chip(sd[0])+' in the middle, '+chip(sd[1])+' along the '+sd[2]+(sd[3]?', '+chip(sd[3])+' along the '+sd[4]:'')+', and '+chip({F:'R',R:'B',B:'L',L:'F',U:'R',D:'R'}[F])+' along the <b>'+(mirror?'left':'right')+'</b> edge (as shown on your screen).</div>';q('#grid').style.setProperty('--t',COL[F]);q('#back').disabled=!si;const T={F:[0,0],R:[0,-90],B:[0,180],L:[0,90],U:[-90,0],D:[90,0]}[F];mini.cube.style.transform='rotateX(-25deg) rotateY(-30deg) rotateX('+T[0]+'deg) rotateY('+T[1]+'deg)'}
+function stopCam(){clearInterval(tick);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;q('#cam').hidden=true;q('#cd').textContent='';document.body.classList.remove('camopen')}
+function camStep(){const F=SC[si],st=steps()[si],sd=st.see,RN={F:'R',R:'B',B:'L',L:'F',U:'R',D:'R'}[F];
+ q('#step').innerHTML='<b>Face '+(si+1)+'/6 – scan the '+chip(F)+' face</b><ol style="margin:4px 0;padding-left:20px">'+st.l.map(x=>'<li>'+x+'</li>').join('')+'</ol><div class="muted">You should see '+chip(sd[0])+' in the middle, '+chip(sd[1])+' along the '+sd[2]+(sd[3]?', '+chip(sd[3])+' along the '+sd[4]:'')+', '+chip(RN)+' along the <b>'+(mirror?'left':'right')+'</b> edge. Directions are from the camera\'s point of view.</div>';
+ q('#grid').style.setProperty('--t',COL[F]);q('#back').disabled=!si;
+ const T={F:[0,0],R:[0,-90],B:[0,180],L:[0,90],U:[-90,0],D:[90,0]}[F];mini.cube.style.transform='rotateX(-25deg) rotateY(-30deg) rotateX('+T[0]+'deg) rotateY('+T[1]+'deg)'}
+function doCapture(){if(!buf.length||q('#cam').hidden)return;const F=SC[si],f=FACES.indexOf(F);
+ const avg=[...Array(9).keys()].map(i=>[0,1,2].map(c=>buf.reduce((a,s)=>a+s[i][c],0)/buf.length));
+ raw[F]=avg;refs[f]=lab(avg[4]);hold=performance.now()+1500;cd0=0;q('#cd').textContent='';
+ for(let i=0;i<9;i++)S[9*f+i]=i===4?F:cls(avg[i],refs).L;
+ face=F;refresh();prog.paint(S);prog.view(...VIEW[F]);si++;buf=[];
+ if(si<6)return camStep();
+ for(const G of SC){const g=FACES.indexOf(G);for(let i=0;i<9;i++)S[9*g+i]=i===4?G:cls(raw[G][i],refs).L}
+ stopCam();refresh();ed.view(-28,-38);msg('Scan complete. Spin the cube and check every face. Pick a colour, then tap or drag on the squares to fix any mistakes.')}
 async function openCam(id){if(stream)stream.getTracks().forEach(t=>t.stop());
  const base={width:{ideal:1280},height:{ideal:720}};
  stream=await navigator.mediaDevices.getUserMedia({video:id?{...base,deviceId:{exact:id}}:{...base,facingMode:{ideal:'environment'}},audio:false});
- const v=q('#vid');v.srcObject=stream;await v.play();const tr=stream.getVideoTracks()[0],se=tr.getSettings();curId=se.deviceId;setMirror(se.facingMode?se.facingMode!=='environment':!/back|rear|environment/i.test(tr.label));
+ const v=q('#vid');v.srcObject=stream;await v.play();const tr=stream.getVideoTracks()[0],se=tr.getSettings();curId=se.deviceId;
+ setMirror(se.facingMode?se.facingMode!=='environment':!/back|rear|environment/i.test(tr.label));
  const n=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');q('#flip').hidden=n.length<2;q('#flip').n=n;
  const g=q('#grid'),s=.6*Math.min(v.clientWidth,v.clientHeight);g.style.width=g.style.height=s+'px';
- clearInterval(tick);tick=setInterval(()=>{const s=sample();if(!s)return;buf.push(s);if(buf.length>4)buf.shift();[...q('#grid').children].forEach((c,i)=>c.firstChild.style.setProperty('--c','rgb('+s[mirror?Math.floor(i/3)*3+2-i%3:i].join(',')+')'))},200)}
-q('#scan').onclick=async()=>{try{q('#cam').hidden=false;si=0;raw={};buf=[];camStep();await openCam();q('#cam').scrollIntoView({behavior:'smooth'})}catch(e){q('#cam').hidden=true;msg('Camera not available ('+(e.message||e.name)+'). You can still paint the cube by hand.',1)}};
+ clearInterval(tick);tick=setInterval(()=>{const s=sample();if(!s)return;buf.push(s);if(buf.length>4)buf.shift();
+  const T=FACES.indexOf(SC[si]),live=refs.slice();live[T]=lab(s[4]);const res=s.map(c=>cls(c,live));
+  [...q('#grid').children].forEach((c,i)=>c.firstChild.style.setProperty('--c',COL[res[mirror?Math.floor(i/3)*3+2-i%3:i].L]));
+  const ok=cls(s[4],refs).L===SC[si]&&res.every(r=>r.d<4500&&r.m>1.15),sg=res.map(r=>r.L).join('');stab=sg===sig?stab+1:0;sig=sg;const now=performance.now();
+  if(auto&&ok&&stab>=3&&now>hold){if(!cd0)cd0=now;const left=3-(now-cd0)/1000;if(left<=0)doCapture();else q('#cd').textContent=Math.ceil(left)}else{cd0=0;q('#cd').textContent=''}},150)}
+q('#scan').onclick=async()=>{try{reset();refs=NOM.slice();raw={};buf=[];si=0;prog.paint(S);q('#cam').hidden=false;document.body.classList.add('camopen');camStep();await openCam()}catch(e){stopCam();msg('Camera not available ('+(e.message||e.name)+'). You can still paint the cube by hand.',1)}};
 q('#flip').onclick=async()=>{const n=q('#flip').n,i=(n.findIndex(d=>d.deviceId===curId)+1)%n.length;try{await openCam(n[i].deviceId)}catch(e){msg('Could not switch camera.',1)}};
-q('#mir').onclick=()=>setMirror(!mirror);q('#dflip').onclick=()=>{dflip=!dflip;applyMini()};q('#stopcam').onclick=stopCam;q('#back').onclick=()=>{if(si>0){si--;camStep()}};
-q('#cap').onclick=()=>{if(!buf.length)return;raw[SC[si]]=[...Array(9).keys()].map(i=>[0,1,2].map(c=>buf.reduce((a,s)=>a+s[i][c],0)/buf.length));si++;
- if(si<6)return camStep();
- const cl=FACES.split('').map(F=>lab(raw[F][4]));
- for(let f=0;f<6;f++)for(let i=0;i<9;i++){const l=lab(raw[FACES[f]][i]);let b=0;for(let c=1;c<6;c++)if(dist(l,cl[c])<dist(l,cl[b]))b=c;S[9*f+i]=FACES[b]}
- for(let f=0;f<6;f++)S[9*f+4]=FACES[f];
- stopCam();refresh();ed.view(-28,-38);msg('Scan complete. Spin the cube and check every face. Tap a colour, then tap any wrong square to fix it.')};
+q('#mir').onclick=()=>setMirror(!mirror);q('#dflip').onclick=()=>{dflip=!dflip;applyMini()};
+q('#autob').onclick=()=>{auto=!auto;q('#autob').textContent='⏱ Auto: '+(auto?'on':'off');cd0=0;q('#cd').textContent=''};
+q('#stopcam').onclick=stopCam;q('#back').onclick=()=>{if(si>0){si--;camStep()}};q('#cap').onclick=doCapture;
+addEventListener('keydown',e=>{if(e.code==='Space'&&!q('#cam').hidden){e.preventDefault();doCapture()}});
 reset();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});

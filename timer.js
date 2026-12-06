@@ -8,10 +8,13 @@ const avg=(a,n)=>{if(a.length<n)return null;const x=a.slice(-n).slice().sort((p,
 const bestAvg=(a,n)=>{let b=null;for(let i=n;i<=a.length;i++){const v=avg(a.slice(0,i),n);if(v!=null&&(b==null||v<b))b=v}return b};
 let state='idle',t0=0,raf=0,inspEnd=0;
 const pad=$('#pad'),disp=$('#disp'),hint=$('#hint');
+const wrap=$('#padwrap');
+function expand(){if(pad.classList.contains('full'))return;const r=pad.getBoundingClientRect();wrap.style.height=r.height+'px';Object.assign(pad.style,{position:'fixed',top:r.top+'px',left:r.left+'px',width:r.width+'px',height:r.height+'px',zIndex:50,margin:0});pad.getBoundingClientRect();pad.classList.add('full');Object.assign(pad.style,{top:'0px',left:'0px',width:'100vw',height:'100dvh'})}
+function collapse(){if(!pad.classList.contains('full'))return;const r=wrap.getBoundingClientRect();pad.classList.remove('full');Object.assign(pad.style,{top:r.top+'px',left:r.left+'px',width:r.width+'px',height:r.height+'px'});setTimeout(()=>{pad.removeAttribute('style');wrap.style.height=''},480)}
 function set(s,h){state=s;pad.className=s==='inspect'?'insp':s==='run'?'run':'';hint.textContent=h}
-function startRun(){cancelAnimationFrame(raf);t0=performance.now();set('run','Tap to stop');const f=()=>{disp.textContent=fmt(performance.now()-t0);raf=requestAnimationFrame(f)};f()}
-function startInspect(){const n=data.insp*1000;inspEnd=performance.now()+n;set('inspect','Tap to start solving');const f=()=>{const left=inspEnd-performance.now();if(left<=0){startRun();return}disp.textContent=Math.ceil(left/1000);raf=requestAnimationFrame(f)};f()}
-function stop(){cancelAnimationFrame(raf);const t=Math.round(performance.now()-t0);disp.textContent=fmt(t);data.times.push(t);save();set('idle','Tap to start');render()}
+function startRun(){expand();cancelAnimationFrame(raf);t0=performance.now();set('run','Tap to stop');const f=()=>{disp.textContent=fmt(performance.now()-t0);raf=requestAnimationFrame(f)};f()}
+function startInspect(){expand();const n=data.insp*1000;inspEnd=performance.now()+n;set('inspect','Tap to start solving');const f=()=>{const left=inspEnd-performance.now();if(left<=0){startRun();return}disp.textContent=Math.ceil(left/1000);raf=requestAnimationFrame(f)};f()}
+function stop(){cancelAnimationFrame(raf);const t=Math.round(performance.now()-t0);disp.textContent=fmt(t);data.times.push(t);save();set('idle','Tap to start');render();collapse()}
 function press(){if(state==='idle'){data.insp>0?startInspect():startRun()}else if(state==='inspect'){cancelAnimationFrame(raf);startRun()}else stop()}
 pad.addEventListener('pointerdown',e=>{e.preventDefault();press()});
 addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat){e.preventDefault();press()}});

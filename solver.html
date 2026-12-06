@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#17181c"><link rel="manifest" href="manifest.json"><link rel="icon" href="icons/favicon.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="stylesheet" href="style.css"><title>Twist Lab – Solver</title></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#131b2b"><link rel="manifest" href="manifest.json"><link rel="icon" href="icons/favicon.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="stylesheet" href="style.css"><title>Twist Lab – Solver</title></head><body>
 <header><a class="brand" href="index.html"><img src="icons/favicon.png" alt="">Twist Lab</a><nav><a href="index.html">⏱ Timer</a><a class="on" href="solver.html">🧩 Solver</a></nav></header>
 <main class="two"><div class="col">
 <div class="card" style="text-align:center">Hold your cube with the <span class="chip"><i class="dot" style="background:#2e9e4f"></i>GREEN centre</span> facing you and the <span class="chip"><i class="dot" style="background:#fff"></i>WHITE centre</span> on top.<div class="muted" style="margin-top:6px">Pick a colour, then tap or <b>drag across</b> the squares to paint.</div></div>
@@ -8,9 +8,11 @@
 <div class="row"><button id="scan">📷 Scan with camera</button><button id="reset">Reset</button><button id="solve" class="pri">Solve</button></div>
 <div id="msg" class="muted" style="margin-top:10px;min-height:1.4em"></div>
 </div><div class="col">
-<div id="cam" class="card" hidden><div class="muted" style="margin-bottom:6px">Directions are from the <b>camera's</b> point of view: "toward the camera" means toward the lens, not toward you.</div><div id="step"></div><div class="muted" style="text-align:center;margin-top:8px">Match this picture (it follows your screen):</div><div class="stage mini" id="mini"></div><div style="position:relative;margin:8px 0"><video id="vid" playsinline muted></video><div id="grid"><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i></div></div>
-<div class="muted" style="margin-bottom:8px">Line the real centre sticker up with the coloured centre square. The dots show the colours the camera sees.</div>
-<div class="row"><button id="cap" class="pri">Capture face</button><button id="back">◀ Back</button><button id="mir">↔ Mirrored: off</button><button id="dflip">⇄ Flip picture</button><button id="flip" hidden>🔄 Switch camera</button><button id="stopcam">Cancel</button></div></div>
+<div id="cam" hidden>
+ <div id="camtop"><div id="step"></div><button id="stopcam" aria-label="Close">✕</button></div>
+ <div id="camview"><video id="vid" playsinline muted></video><div id="grid"><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i></div><div id="cd"></div></div>
+ <div id="cambot"><div class="mm"><div class="stage sm" id="mini"></div>Do this</div><div class="mm"><div class="stage sm" id="prog"></div>Progress</div>
+ <div id="camctl"><button id="cap" class="pri">📸 Capture (Space)</button><button id="autob">⏱ Auto: on</button><button id="back">◀ Back</button><button id="mir">↔ Mirrored</button><button id="dflip">⇄ Picture</button><button id="flip" hidden>🔄 Camera</button></div></div></div>
 <div id="res" class="card" hidden><div id="count" class="muted" style="text-align:center"></div><div id="move"></div><div id="why"></div><div class="stage" id="stage2"></div>
 <div class="row"><button id="prev">◀ Back</button><button id="next" class="pri">Next ▶</button></div></div>
 <div id="ph" class="card muted" style="text-align:center">Your scan and step-by-step solution will appear here.</div></div>
