@@ -16,11 +16,20 @@ function make(stage,onTap){const cube=document.createElement('div');cube.classNa
  addEventListener('pointerup',e=>{if(!d)return;cube.classList.remove('drag');const t=document.elementFromPoint(e.clientX,e.clientY);if(d.m<=6&&onTap&&t&&t.dataset&&t.dataset.i)onTap(+t.dataset.i);d=null});
  o.paint=(st,hl,sym)=>{o.els.forEach((el,k)=>{const c=st[k];el.style.background=c?COL[c]:'';el.className='s'+(hl&&FACES[Math.floor(k/9)]===hl?' hl':'');el.textContent=hl&&k%9===4&&FACES[Math.floor(k/9)]===hl?sym:''})};
  return o}
-const ed=make(q('#stage'),i=>{if(i%9!==4){S[i]=sel;ed.paint(S)}});
+const ed=make(q('#stage'),i=>{if(i%9!==4){S[i]=sel;face=FACES[Math.floor(i/9)];refresh()}});
 const rs=make(q('#stage2'));
 const mini=make(q('#mini'));mini.paint([...Array(54).keys()].map(k=>FACES[Math.floor(k/9)]));
-function reset(){S=Array(54).fill('');for(let f=0;f<6;f++)S[9*f+4]=FACES[f];q('#res').hidden=true;ed.paint(S)}
-const pal=q('#pal');for(const F of FACES){const b=document.createElement('button');b.style.background=COL[F];b.setAttribute('aria-label',CN[F]);b.onclick=()=>{sel=F;[...pal.children].forEach(x=>x.classList.toggle('on',x===b))};if(F==='U')b.className='on';pal.append(b)}
+function reset(){S=Array(54).fill('');for(let f=0;f<6;f++)S[9*f+4]=FACES[f];q('#res').hidden=true;refresh()}
+const pal=q('#pal'),tabs=q('#tabs'),fg=q('#fg');let face='F';
+for(const F of FACES){const b=document.createElement('button');b.style.background=COL[F];b.dataset.f=F;b.setAttribute('aria-label',CN[F]);b.innerHTML='<span></span>';b.onclick=()=>{sel=F;refresh()};pal.append(b)}
+for(const F of FACES){const b=document.createElement('button');b.dataset.f=F;b.innerHTML='<i class="dot" style="background:'+COL[F]+'"></i>'+SIDE[F];b.onclick=()=>{face=F;ed.view(...VIEW[F]);refresh()};tabs.append(b)}
+for(let i=0;i<9;i++){const c=document.createElement('div');c.dataset.i=i;fg.append(c)}
+function refresh(){const f=FACES.indexOf(face);ed.paint(S);
+ [...tabs.children].forEach(b=>b.classList.toggle('on',b.dataset.f===face));
+ [...fg.children].forEach((c,i)=>{const v=S[9*f+i];c.style.background=v?COL[v]:'';c.className=i===4?'ctr':''});
+ [...pal.children].forEach(b=>{const n=S.filter(x=>x===b.dataset.f).length;b.firstChild.textContent=n+'/9';b.classList.toggle('on',b.dataset.f===sel);b.classList.toggle('done',n===9)})}
+let painting=false;const hit=e=>{const t=document.elementFromPoint(e.clientX,e.clientY);if(t&&t.parentNode===fg&&+t.dataset.i!==4){const k=9*FACES.indexOf(face)+ +t.dataset.i;if(S[k]!==sel){S[k]=sel;refresh()}}};
+fg.addEventListener('pointerdown',e=>{painting=true;hit(e)});addEventListener('pointermove',e=>{if(painting)hit(e)});addEventListener('pointerup',()=>painting=false);
 q('#reset').onclick=reset;
 // ---- solve
 q('#solve').disabled=true;msg('Loading solver…');
@@ -82,6 +91,6 @@ q('#cap').onclick=()=>{if(!buf.length)return;raw[SC[si]]=[...Array(9).keys()].ma
  const cl=FACES.split('').map(F=>lab(raw[F][4]));
  for(let f=0;f<6;f++)for(let i=0;i<9;i++){const l=lab(raw[FACES[f]][i]);let b=0;for(let c=1;c<6;c++)if(dist(l,cl[c])<dist(l,cl[b]))b=c;S[9*f+i]=FACES[b]}
  for(let f=0;f<6;f++)S[9*f+4]=FACES[f];
- stopCam();ed.paint(S);ed.view(-28,-38);msg('Scan complete. Spin the cube and check every face. Tap a colour, then tap any wrong square to fix it.')};
+ stopCam();refresh();ed.view(-28,-38);msg('Scan complete. Spin the cube and check every face. Tap a colour, then tap any wrong square to fix it.')};
 reset();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
