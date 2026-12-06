@@ -1,0 +1,84 @@
+const q=s=>document.querySelector(s),FACES='URFDLB';
+const COL={U:'#ffffff',R:'#e8272f',F:'#1fa653',D:'#ffd60a',L:'#ff8a00',B:'#1f6bff'};
+const CN={U:'WHITE',R:'RED',F:'GREEN',D:'YELLOW',L:'ORANGE',B:'BLUE'};
+const SIDE={U:'top',R:'right',F:'front',D:'bottom',L:'left',B:'back'};
+const chip=F=>'<span class="chip"><i class="dot" style="background:'+COL[F]+'"></i>'+CN[F]+'</span>';
+let S,sel='U',moves=[],states=[],step=0;
+const msg=(t,bad)=>{const m=q('#msg');m.textContent=t;m.style.color=bad?'#ff7a9c':''};
+// ---- 3D cube
+function make(stage,onTap){const cube=document.createElement('div');cube.className='cube';const els=[];
+ for(let f=0;f<6;f++){const fe=document.createElement('div');fe.className='face f-'+FACES[f];for(let i=0;i<9;i++){const s=document.createElement('div');s.className='s';s.dataset.i=9*f+i;fe.append(s);els.push(s)}cube.append(fe)}
+ stage.append(cube);const o={cube,els,a:-28,b:-38};
+ o.view=(a,b)=>{o.a=a;o.b=b;cube.style.transform='rotateX('+a+'deg) rotateY('+b+'deg)'};o.view(o.a,o.b);
+ let d=null;
+ stage.addEventListener('pointerdown',e=>{d={x:e.clientX,y:e.clientY,m:0};cube.classList.add('drag')});
+ addEventListener('pointermove',e=>{if(!d)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;d.x=e.clientX;d.y=e.clientY;d.m+=Math.abs(dx)+Math.abs(dy);if(d.m>6)o.view(Math.max(-89,Math.min(89,o.a-dy*.6)),o.b+dx*.6)});
+ addEventListener('pointerup',e=>{if(!d)return;cube.classList.remove('drag');const t=document.elementFromPoint(e.clientX,e.clientY);if(d.m<=6&&onTap&&t&&t.dataset&&t.dataset.i)onTap(+t.dataset.i);d=null});
+ o.paint=(st,hl,sym)=>{o.els.forEach((el,k)=>{const c=st[k];el.style.background=c?COL[c]:'';el.className='s'+(hl&&FACES[Math.floor(k/9)]===hl?' hl':'');el.textContent=hl&&k%9===4&&FACES[Math.floor(k/9)]===hl?sym:''})};
+ return o}
+const ed=make(q('#stage'),i=>{if(i%9!==4){S[i]=sel;ed.paint(S)}});
+const rs=make(q('#stage2'));
+function reset(){S=Array(54).fill('');for(let f=0;f<6;f++)S[9*f+4]=FACES[f];q('#res').hidden=true;ed.paint(S)}
+const pal=q('#pal');for(const F of FACES){const b=document.createElement('button');b.style.background=COL[F];b.setAttribute('aria-label',CN[F]);b.onclick=()=>{sel=F;[...pal.children].forEach(x=>x.classList.toggle('on',x===b))};if(F==='U')b.className='on';pal.append(b)}
+q('#reset').onclick=reset;
+// ---- solve
+q('#solve').disabled=true;msg('Loading solver…');
+setTimeout(()=>{try{Cube.initSolver();q('#solve').disabled=false;msg('Solver ready.')}catch(e){msg('Solver failed to load.',1)}},60);
+q('#solve').onclick=()=>{
+ for(const F of FACES){const n=S.filter(x=>x===F).length;if(n!==9)return msg('The '+CN[F]+' colour is used '+n+' times – each colour must appear exactly 9 times.',1)}
+ msg('Solving…');q('#res').hidden=true;
+ setTimeout(()=>{try{
+  const str=S.join(''),sol=Cube.fromString(str).solve();if(sol==null)throw 0;
+  moves=sol.trim().split(/\s+/).filter(Boolean);
+  const t=Cube.fromString(str);if(moves.length)t.move(moves.join(' '));if(!t.isSolved())throw 0;
+  const cur=Cube.fromString(str);states=[cur.asString()];for(const m of moves){cur.move(m);states.push(cur.asString())}
+  step=0;q('#res').hidden=false;show();msg(moves.length?'Solution found: '+moves.length+' moves.':'Already solved!');q('#res').scrollIntoView({behavior:'smooth'})
+ }catch(e){msg("That cube isn't possible – a colour is probably wrong. Check each face against your cube.",1)}},40)};
+const VIEW={F:[-15,-15],R:[-15,-75],B:[-15,165],L:[-15,75],U:[-62,-15],D:[55,-15]};
+function show(){const n=moves.length,m=moves[step];rs.paint(states[step],m?m[0]:null,'');
+ q('#prev').disabled=!step;q('#next').disabled=step>=n;
+ if(!m){q('#count').textContent='Done';q('#move').textContent='🎉 Solved!';q('#why').innerHTML='';rs.view(-28,-38);return}
+ const f=m[0],mod=m[1]||'',sym=mod==="'"?'↺':mod==='2'?'½':'↻';
+ rs.paint(states[step],f,sym);rs.view(...VIEW[f]);
+ q('#count').textContent='Move '+(step+1)+' of '+n;q('#move').textContent=f+mod+' '+sym;
+ q('#why').innerHTML='Turn the '+chip(f)+' centre face (the '+SIDE[f]+' side) <b>'+(mod==="'"?'anticlockwise ¼ turn':mod==='2'?'half turn (180°)':'clockwise ¼ turn')+'</b>.<div class="muted">Clockwise = as if you were looking straight at that face. Keep green facing you and white on top.</div>'}
+q('#next').onclick=()=>{if(step<moves.length){step++;show()}};q('#prev').onclick=()=>{if(step>0){step--;show()}};
+// ---- camera
+const SC=['F','R','B','L','U','D'];
+const TXT=[
+ 'Hold the cube with the '+chip('F')+' centre facing the camera and '+chip('U')+' centre on top.',
+ 'Turn the whole cube <b>to the left</b> so the '+chip('R')+' centre now faces the camera. '+chip('U')+' stays on top.',
+ 'Turn it <b>left again</b> so the '+chip('B')+' centre faces the camera. '+chip('U')+' stays on top.',
+ 'Turn it <b>left again</b> so the '+chip('L')+' centre faces the camera. '+chip('U')+' stays on top.',
+ 'Turn <b>left once more</b> (back to '+chip('F')+' facing you), then <b>tilt the top towards you</b> so the '+chip('U')+' centre faces the camera. '+chip('F')+' is now at the bottom edge.',
+ 'Tilt back to start, then <b>tilt the bottom towards you</b> so the '+chip('D')+' centre faces the camera. '+chip('F')+' is now at the top edge.'];
+let stream,si=0,raw={},buf=[],curId,tick;
+function lab([r,g,b]){const f=v=>{v/=255;return v>.04045?Math.pow((v+.055)/1.055,2.4):v/12.92},R=f(r),G=f(g),B=f(b),h=t=>t>.008856?Math.cbrt(t):7.787*t+16/116,
+ X=(.4124*R+.3576*G+.1805*B)/.95047,Y=.2126*R+.7152*G+.0722*B,Z=(.0193*R+.1192*G+.9505*B)/1.08883;return[116*h(Y)-16,500*(h(X)-h(Y)),200*(h(Y)-h(Z))]}
+const dist=(a,b)=>.35*(a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2;
+function sample(){const v=q('#vid'),cv=q('#cv'),vw=v.videoWidth,vh=v.videoHeight;if(!vw)return null;cv.width=vw;cv.height=vh;const x=cv.getContext('2d',{willReadFrequently:true});x.drawImage(v,0,0);
+ const sc=Math.min(v.clientWidth/vw,v.clientHeight/vh),side=.6*Math.min(v.clientWidth,v.clientHeight)/sc,cell=side/3,x0=vw/2-side/2,y0=vh/2-side/2,out=[];
+ for(let i=0;i<9;i++){const w=Math.max(2,Math.round(cell*.4)),d=x.getImageData(Math.round(x0+(i%3)*cell+cell*.3),Math.round(y0+Math.floor(i/3)*cell+cell*.3),w,w).data,px=[[],[],[]];
+  for(let k=0;k<d.length;k+=4){px[0].push(d[k]);px[1].push(d[k+1]);px[2].push(d[k+2])}
+  out.push(px.map(a=>{a.sort((p,r)=>p-r);return a[a.length>>1]}))}
+ return out}
+function stopCam(){clearInterval(tick);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;q('#cam').hidden=true}
+function camStep(){const F=SC[si];q('#step').innerHTML='<b>Face '+(si+1)+' of 6</b><br>'+TXT[si];q('#grid').style.setProperty('--t',COL[F]);q('#back').disabled=!si}
+async function openCam(id){if(stream)stream.getTracks().forEach(t=>t.stop());
+ const base={width:{ideal:1280},height:{ideal:720}};
+ stream=await navigator.mediaDevices.getUserMedia({video:id?{...base,deviceId:{exact:id}}:{...base,facingMode:{ideal:'environment'}},audio:false});
+ const v=q('#vid');v.srcObject=stream;await v.play();curId=stream.getVideoTracks()[0].getSettings().deviceId;
+ const n=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');q('#flip').hidden=n.length<2;q('#flip').n=n;
+ const g=q('#grid'),s=.6*Math.min(v.clientWidth,v.clientHeight);g.style.width=g.style.height=s+'px';
+ clearInterval(tick);tick=setInterval(()=>{const s=sample();if(!s)return;buf.push(s);if(buf.length>4)buf.shift();[...q('#grid').children].forEach((c,i)=>c.firstChild.style.setProperty('--c','rgb('+s[i].join(',')+')'))},200)}
+q('#scan').onclick=async()=>{try{q('#cam').hidden=false;si=0;raw={};buf=[];camStep();await openCam();q('#cam').scrollIntoView({behavior:'smooth'})}catch(e){q('#cam').hidden=true;msg('Camera not available ('+(e.message||e.name)+'). You can still paint the cube by hand.',1)}};
+q('#flip').onclick=async()=>{const n=q('#flip').n,i=(n.findIndex(d=>d.deviceId===curId)+1)%n.length;try{await openCam(n[i].deviceId)}catch(e){msg('Could not switch camera.',1)}};
+q('#stopcam').onclick=stopCam;q('#back').onclick=()=>{if(si>0){si--;camStep()}};
+q('#cap').onclick=()=>{if(!buf.length)return;raw[SC[si]]=[...Array(9).keys()].map(i=>[0,1,2].map(c=>buf.reduce((a,s)=>a+s[i][c],0)/buf.length));si++;
+ if(si<6)return camStep();
+ const cl=FACES.split('').map(F=>lab(raw[F][4]));
+ for(let f=0;f<6;f++)for(let i=0;i<9;i++){const l=lab(raw[FACES[f]][i]);let b=0;for(let c=1;c<6;c++)if(dist(l,cl[c])<dist(l,cl[b]))b=c;S[9*f+i]=FACES[b]}
+ for(let f=0;f<6;f++)S[9*f+4]=FACES[f];
+ stopCam();ed.paint(S);ed.view(-28,-38);msg('Scan complete. Spin the cube and check every face. Tap a colour, then tap any wrong square to fix it.')};
+reset();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
