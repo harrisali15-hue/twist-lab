@@ -18,6 +18,7 @@ function make(stage,onTap){const cube=document.createElement('div');cube.classNa
  return o}
 const ed=make(q('#stage'),i=>{if(i%9!==4){S[i]=sel;ed.paint(S)}});
 const rs=make(q('#stage2'));
+const mini=make(q('#mini'));mini.paint([...Array(54).keys()].map(k=>FACES[Math.floor(k/9)]));
 function reset(){S=Array(54).fill('');for(let f=0;f<6;f++)S[9*f+4]=FACES[f];q('#res').hidden=true;ed.paint(S)}
 const pal=q('#pal');for(const F of FACES){const b=document.createElement('button');b.style.background=COL[F];b.setAttribute('aria-label',CN[F]);b.onclick=()=>{sel=F;[...pal.children].forEach(x=>x.classList.toggle('on',x===b))};if(F==='U')b.className='on';pal.append(b)}
 q('#reset').onclick=reset;
@@ -45,13 +46,15 @@ function show(){const n=moves.length,m=moves[step];rs.paint(states[step],m?m[0]:
 q('#next').onclick=()=>{if(step<moves.length){step++;show()}};q('#prev').onclick=()=>{if(step>0){step--;show()}};
 // ---- camera
 const SC=['F','R','B','L','U','D'];
-const TXT=[
- 'Hold the cube with the '+chip('F')+' centre facing the camera and '+chip('U')+' centre on top.',
- 'Turn the whole cube <b>to the left</b> so the '+chip('R')+' centre now faces the camera. '+chip('U')+' stays on top.',
- 'Turn it <b>left again</b> so the '+chip('B')+' centre faces the camera. '+chip('U')+' stays on top.',
- 'Turn it <b>left again</b> so the '+chip('L')+' centre faces the camera. '+chip('U')+' stays on top.',
- 'Turn <b>left once more</b> (back to '+chip('F')+' facing you), then <b>tilt the top towards you</b> so the '+chip('U')+' centre faces the camera. '+chip('F')+' is now at the bottom edge.',
- 'Tilt back to start, then <b>tilt the bottom towards you</b> so the '+chip('D')+' centre faces the camera. '+chip('F')+' is now at the top edge.'];
+function steps(){const side=mirror?'left':'right',same='Turn it <b>the same way again</b>.';return[
+ {l:['<b>Start position:</b> '+chip('F')+' centre pointing at the camera, '+chip('U')+' centre on top.'],see:['F','U','top edge']},
+ {l:['Turn the cube sideways so the face on the <b>'+side+'</b> of the picture swings round to face the camera. Keep '+chip('U')+' on top.'],see:['R','U','top edge']},
+ {l:[same+' Keep '+chip('U')+' on top.'],see:['B','U','top edge']},
+ {l:[same+' Keep '+chip('U')+' on top.'],see:['L','U','top edge']},
+ {l:['Turn it the same way <b>one more time</b>. '+chip('F')+' points at the camera again (start position).','Now tilt the <b>top of the cube toward the camera</b> until the '+chip('U')+' centre faces the camera.'],see:['U','B','top edge','F','bottom edge']},
+ {l:['Tilt the <b>top of the cube away from the camera</b>. First '+chip('F')+' comes back to face the camera – <b>keep tilting the same way</b> until the '+chip('D')+' centre faces the camera.'],see:['D','F','top edge','B','bottom edge']}]}
+let mirror=false,dflip=false;function applyMini(){q('#mini').style.transform=(mirror!==dflip)?'scaleX(-1)':''}
+function setMirror(m){mirror=m;q('#vid').style.transform=m?'scaleX(-1)':'';applyMini();if(!q('#cam').hidden)camStep();q('#mir').textContent=m?'↔ Mirrored: on':'↔ Mirrored: off'}
 let stream,si=0,raw={},buf=[],curId,tick;
 function lab([r,g,b]){const f=v=>{v/=255;return v>.04045?Math.pow((v+.055)/1.055,2.4):v/12.92},R=f(r),G=f(g),B=f(b),h=t=>t>.008856?Math.cbrt(t):7.787*t+16/116,
  X=(.4124*R+.3576*G+.1805*B)/.95047,Y=.2126*R+.7152*G+.0722*B,Z=(.0193*R+.1192*G+.9505*B)/1.08883;return[116*h(Y)-16,500*(h(X)-h(Y)),200*(h(Y)-h(Z))]}
@@ -63,17 +66,17 @@ function sample(){const v=q('#vid'),cv=q('#cv'),vw=v.videoWidth,vh=v.videoHeight
   out.push(px.map(a=>{a.sort((p,r)=>p-r);return a[a.length>>1]}))}
  return out}
 function stopCam(){clearInterval(tick);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;q('#cam').hidden=true}
-function camStep(){const F=SC[si];q('#step').innerHTML='<b>Face '+(si+1)+' of 6</b><br>'+TXT[si];q('#grid').style.setProperty('--t',COL[F]);q('#back').disabled=!si}
+function camStep(){const F=SC[si],st=steps()[si],sd=st.see;q('#step').innerHTML='<b>Face '+(si+1)+' of 6 – scan the '+chip(F)+' face</b><ol style="margin:6px 0;padding-left:20px">'+st.l.map(x=>'<li>'+x+'</li>').join('')+'</ol><div class="muted">You should see: '+chip(sd[0])+' in the middle, '+chip(sd[1])+' along the '+sd[2]+(sd[3]?', '+chip(sd[3])+' along the '+sd[4]:'')+', and '+chip({F:'R',R:'B',B:'L',L:'F',U:'R',D:'R'}[F])+' along the <b>'+(mirror?'left':'right')+'</b> edge (as shown on your screen).</div>';q('#grid').style.setProperty('--t',COL[F]);q('#back').disabled=!si;const T={F:[0,0],R:[0,-90],B:[0,180],L:[0,90],U:[-90,0],D:[90,0]}[F];mini.cube.style.transform='rotateX(-25deg) rotateY(-30deg) rotateX('+T[0]+'deg) rotateY('+T[1]+'deg)'}
 async function openCam(id){if(stream)stream.getTracks().forEach(t=>t.stop());
  const base={width:{ideal:1280},height:{ideal:720}};
  stream=await navigator.mediaDevices.getUserMedia({video:id?{...base,deviceId:{exact:id}}:{...base,facingMode:{ideal:'environment'}},audio:false});
- const v=q('#vid');v.srcObject=stream;await v.play();curId=stream.getVideoTracks()[0].getSettings().deviceId;
+ const v=q('#vid');v.srcObject=stream;await v.play();const tr=stream.getVideoTracks()[0],se=tr.getSettings();curId=se.deviceId;setMirror(se.facingMode?se.facingMode!=='environment':!/back|rear|environment/i.test(tr.label));
  const n=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');q('#flip').hidden=n.length<2;q('#flip').n=n;
  const g=q('#grid'),s=.6*Math.min(v.clientWidth,v.clientHeight);g.style.width=g.style.height=s+'px';
- clearInterval(tick);tick=setInterval(()=>{const s=sample();if(!s)return;buf.push(s);if(buf.length>4)buf.shift();[...q('#grid').children].forEach((c,i)=>c.firstChild.style.setProperty('--c','rgb('+s[i].join(',')+')'))},200)}
+ clearInterval(tick);tick=setInterval(()=>{const s=sample();if(!s)return;buf.push(s);if(buf.length>4)buf.shift();[...q('#grid').children].forEach((c,i)=>c.firstChild.style.setProperty('--c','rgb('+s[mirror?Math.floor(i/3)*3+2-i%3:i].join(',')+')'))},200)}
 q('#scan').onclick=async()=>{try{q('#cam').hidden=false;si=0;raw={};buf=[];camStep();await openCam();q('#cam').scrollIntoView({behavior:'smooth'})}catch(e){q('#cam').hidden=true;msg('Camera not available ('+(e.message||e.name)+'). You can still paint the cube by hand.',1)}};
 q('#flip').onclick=async()=>{const n=q('#flip').n,i=(n.findIndex(d=>d.deviceId===curId)+1)%n.length;try{await openCam(n[i].deviceId)}catch(e){msg('Could not switch camera.',1)}};
-q('#stopcam').onclick=stopCam;q('#back').onclick=()=>{if(si>0){si--;camStep()}};
+q('#mir').onclick=()=>setMirror(!mirror);q('#dflip').onclick=()=>{dflip=!dflip;applyMini()};q('#stopcam').onclick=stopCam;q('#back').onclick=()=>{if(si>0){si--;camStep()}};
 q('#cap').onclick=()=>{if(!buf.length)return;raw[SC[si]]=[...Array(9).keys()].map(i=>[0,1,2].map(c=>buf.reduce((a,s)=>a+s[i][c],0)/buf.length));si++;
  if(si<6)return camStep();
  const cl=FACES.split('').map(F=>lab(raw[F][4]));
