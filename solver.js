@@ -62,14 +62,14 @@ function steps(){const side=mirror?'left':'right',same='Turn it <b>the same way 
  {l:[same+' Keep '+chip('U')+' on top.'],see:['L','U','top edge']},
  {l:['Turn it the same way <b>one more time</b>. '+chip('F')+' points at the camera again.','Now tilt the <b>top of the cube toward the camera</b> until the '+chip('U')+' centre faces the camera.'],see:['U','B','top edge','F','bottom edge']},
  {l:['Tilt the <b>top of the cube away from the camera</b>. '+chip('F')+' comes back to face the camera – <b>keep tilting the same way</b> until the '+chip('D')+' centre faces the camera.'],see:['D','F','top edge','B','bottom edge']}]}
-let mirror=false,dflip=false,auto=true;
+let mirror=false,dflip=false,auto=false;
 function applyMini(){q('#mini').style.transform=(mirror!==dflip)?'scaleX(-1)':''}
 function setMirror(m){mirror=m;q('#vid').style.transform=m?'scaleX(-1)':'';applyMini();q('#mir').textContent=m?'↔ Mirrored: on':'↔ Mirrored: off';if(!q('#cam').hidden)camStep()}
 function lab([r,g,b]){const f=v=>{v/=255;return v>.04045?Math.pow((v+.055)/1.055,2.4):v/12.92},R=f(r),G=f(g),B=f(b),h=t=>t>.008856?Math.cbrt(t):7.787*t+16/116,
  X=(.4124*R+.3576*G+.1805*B)/.95047,Y=.2126*R+.7152*G+.0722*B,Z=(.0193*R+.1192*G+.9505*B)/1.08883;return[116*h(Y)-16,500*(h(X)-h(Y)),200*(h(Y)-h(Z))]}
 const dist=(a,b)=>.35*(a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2,hex=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16));
 const NOM=FACES.split('').map(F=>lab(hex(COL[F])));
-let stream,si=0,raw={},buf=[],curId,tick,refs=NOM.slice(),cd0=0,hold=0,sig='',stab=0;
+let stream,si=0,raw={},buf=[],curId,tick,refs=NOM.slice(),cd0=0,hold=0,sig='',stab=0,lastOk=0,low=false,lumCv;
 const cls=(rgb,R)=>{const l=lab(rgb);let b=0,bd=1e9,sd=1e9;R.forEach((r,i)=>{const d=dist(l,r);if(d<bd){sd=bd;bd=d;b=i}else if(d<sd)sd=d});return{L:FACES[b],d:bd,m:sd/(bd||1)}};
 const prog=make(q('#prog'));
 function sample(){const v=q('#vid'),cv=q('#cv'),vw=v.videoWidth,vh=v.videoHeight;if(!vw)return null;cv.width=vw;cv.height=vh;const x=cv.getContext('2d',{willReadFrequently:true});x.drawImage(v,0,0);
@@ -99,10 +99,11 @@ async function openCam(id){if(stream)stream.getTracks().forEach(t=>t.stop());
  const n=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');q('#flip').hidden=n.length<2;q('#flip').n=n;
  const g=q('#grid'),s=.6*Math.min(v.clientWidth,v.clientHeight);g.style.width=g.style.height=s+'px';
  clearInterval(tick);tick=setInterval(()=>{const s=sample();if(!s)return;buf.push(s);if(buf.length>4)buf.shift();
+  lumCv=lumCv||document.createElement('canvas');lumCv.width=lumCv.height=8;const lx=lumCv.getContext('2d',{willReadFrequently:true});lx.drawImage(q('#vid'),0,0,8,8);const ld=lx.getImageData(0,0,8,8).data;let fm=0;for(let k=0;k<ld.length;k+=4)fm+=.2126*ld[k]+.7152*ld[k+1]+.0722*ld[k+2];fm/=64;low=fm<55||Math.max(...s.map(c=>.2126*c[0]+.7152*c[1]+.0722*c[2]))<85;q('#low').hidden=!low;
   const T=FACES.indexOf(SC[si]),live=refs.slice();live[T]=lab(s[4]);const res=s.map(c=>cls(c,live));
   [...q('#grid').children].forEach((c,i)=>c.firstChild.style.setProperty('--c',COL[res[mirror?Math.floor(i/3)*3+2-i%3:i].L]));
-  const ok=cls(s[4],refs).L===SC[si]&&res.every(r=>r.d<4500&&r.m>1.15),sg=res.map(r=>r.L).join('');stab=sg===sig?stab+1:0;sig=sg;const now=performance.now();
-  if(auto&&ok&&stab>=3&&now>hold){if(!cd0)cd0=now;const left=3-(now-cd0)/1000;if(left<=0)doCapture();else q('#cd').textContent=Math.ceil(left)}else{cd0=0;q('#cd').textContent=''}},150)}
+  const ok=!low&&cls(s[4],refs).L===SC[si]&&res.every(r=>r.d<4500&&r.m>1.15),now=performance.now();if(ok)lastOk=now;
+  if(auto&&now>hold&&(ok||(cd0&&now-lastOk<900))){if(!cd0)cd0=now;const left=3-(now-cd0)/1000;if(left<=0)doCapture();else q('#cd').textContent=Math.ceil(left)}else{cd0=0;q('#cd').textContent=''}},150)}
 q('#scan').onclick=async()=>{try{reset();refs=NOM.slice();raw={};buf=[];si=0;prog.paint(S);q('#cam').hidden=false;document.body.classList.add('camopen');camStep();await openCam()}catch(e){stopCam();msg('Camera not available ('+(e.message||e.name)+'). You can still paint the cube by hand.',1)}};
 q('#flip').onclick=async()=>{const n=q('#flip').n,i=(n.findIndex(d=>d.deviceId===curId)+1)%n.length;try{await openCam(n[i].deviceId)}catch(e){msg('Could not switch camera.',1)}};
 q('#mir').onclick=()=>setMirror(!mirror);q('#dflip').onclick=()=>{dflip=!dflip;applyMini()};
