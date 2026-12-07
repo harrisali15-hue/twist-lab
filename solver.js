@@ -118,17 +118,18 @@ const info=(f,x,y,z)=>({U:y==1&&[0,z+1,x+1],R:x==1&&[1,1-y,1-z],F:z==1&&[2,1-y,x
 function makeAnim(stage){const cube=document.createElement('div');cube.className='cube';stage.append(cube);const cs=[];
  for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++)for(let z=-1;z<=1;z++){const el=document.createElement('div');el.className='cb',fs={};
   for(const F of FACES){const f=document.createElement('div');f.className='cf f-'+F;const i=document.createElement('i');f.append(i);el.append(f);fs[F]=i}
-  const base='translate3d(calc(var(--c)*'+x+'),calc(var(--c)*'+(-y)+'),calc(var(--c)*'+z+'))';el.style.transform=base;cube.append(el);cs.push({el,x,y,z,fs,base})}
+  const tr='translate3d(calc(var(--c)*'+x+'),calc(var(--c)*'+(-y)+'),calc(var(--c)*'+z+'))',base='rotateX(0deg) rotateY(0deg) rotateZ(0deg) '+tr;el.style.transform=base;cube.append(el);cs.push({el,x,y,z,fs,base,tr})}
  const o={cube,a:-25,b:-35};o.view=(a,b)=>{o.a=a;o.b=b;cube.style.transform='rotateX('+a+'deg) rotateY('+b+'deg)'};o.view(-25,-35);
  let d=null;stage.addEventListener('pointerdown',e=>{d={x:e.clientX,y:e.clientY};cube.classList.add('drag')});
  addEventListener('pointermove',e=>{if(!d)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;d.x=e.clientX;d.y=e.clientY;o.view(Math.max(-89,Math.min(89,o.a-dy*.6)),o.b+dx*.6)});
  addEventListener('pointerup',()=>{if(d){cube.classList.remove('drag');d=null}});
  o.paint=st=>{for(const c of cs)for(const F of FACES){const k=info(F,c.x,c.y,c.z);c.fs[F].style.backgroundColor=k?COL[st[9*k[0]+3*k[1]+k[2]]]:'transparent';c.fs[F].style.opacity=k?1:0}};
  o.reset=st=>{cs.forEach(c=>{c.el.style.transition='none';c.el.style.transform=c.base});o.paint(st);cube.offsetWidth};
- o.turn=(m,ms=950)=>new Promise(res=>{const[ax,ang]=AX[m[0]],a=ang*(m[1]==="'"?-1:m[1]==='2'?2:1);
-  cs.forEach(c=>{if(LAY[m[0]](c)){c.el.style.transition='transform '+ms+'ms cubic-bezier(.4,0,.2,1)';c.el.style.transform='rotate'+ax+'('+a+'deg) '+c.base}});setTimeout(res,ms+60)});
+ o.turn=(m,ms)=>new Promise(res=>{const[ax,ang]=AX[m[0]],a=ang*(m[1]==="'"?-1:m[1]==='2'?2:1),T={X:0,Y:0,Z:0};T[ax]=a;
+  cs.forEach(c=>{if(LAY[m[0]](c)){c.el.style.transition='transform '+ms+'ms cubic-bezier(.45,.05,.55,.95)';c.el.style.transform='rotateX('+T.X+'deg) rotateY('+T.Y+'deg) rotateZ('+T.Z+'deg) '+c.tr}});setTimeout(res,ms+80)});
+ o.focus=m=>cs.forEach(c=>{const on=!m||LAY[m[0]](c);for(const F of FACES)c.fs[F].style.opacity=info(F,c.x,c.y,c.z)?(on?1:.28):0});
  return o}
-const anim=makeAnim(q('#stage4'));let playing=false,stopF=false;
+const anim=makeAnim(q('#stage4'));let playing=false,stopF=false,slow=true;const dur=m=>(m[1]==='2'?180:90)*(slow?24:12);
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const say=m=>{const f=m[0],mod=m[1]||'';return 'Turn the '+chip(f)+' centre face (the '+SIDE[f]+' side) <b>'+(mod==="'"?'anticlockwise ¼ turn':mod==='2'?'half turn (180°)':'clockwise ¼ turn')+'</b>.'};
 const HOLD=[-25,-35],AV=m=>'UFR'.includes(m[0])?HOLD:VIEW[m[0]];
@@ -136,12 +137,14 @@ async function playAnim(all){if(playing||step>=moves.length)return;playing=true;
  anim.reset(states[start]);anim.view(...HOLD);
  for(let t=5;t>0&&!stopF;t--){q('#acd').textContent=t;q('#banner').innerHTML='<b>Get ready.</b> Hold your cube like the model: '+chip('F')+' centre facing you, '+chip('U')+' centre on top.';await wait(1000)}
  q('#acd').textContent='';
- for(let i=start;i<end&&!stopF;i++){const m=moves[i],hid=!'UFR'.includes(m[0]);if(all){step=i;show()}
-  anim.view(...AV(m));q('#banner').innerHTML='<b>Move '+(i+1)+' of '+moves.length+':</b> '+say(m)+(hid?'<br>The camera moved to show the '+SIDE[m[0]]+' side. Your cube stays held the same way.':'');
-  await wait(hid?1300:900);if(stopF)break;await anim.turn(m);anim.reset(states[i+1]);await wait(900)}
+ for(let i=start;i<end&&!stopF;i++){const m=moves[i],hid=!'UFR'.includes(m[0]),half=m[1]==='2';if(all){step=i;show()}
+  anim.reset(states[i]);anim.view(...AV(m));anim.focus(m);
+  q('#banner').innerHTML='<div style="font-size:2rem;font-weight:900;color:var(--hi)">'+m+(half?' ↻↻':m[1]==="'"?' ↺':' ↻')+'</div><b>Move '+(i+1)+' of '+moves.length+':</b> '+say(m)+(half?'<br>Half turn: the bright layer will rotate a full 180°. Either direction works.':'')+(hid?'<br>The camera moved to show the '+SIDE[m[0]]+' side. Your cube stays held the same way.':'');
+  await wait(hid?2800:2300);if(stopF)break;await anim.turn(m,dur(m));anim.reset(states[i+1]);await wait(2200)}
  if(all&&!stopF){step=end;playing=false;show()}
- if(!all&&!stopF){await wait(900);anim.reset(states[start])}
+ if(!all&&!stopF){await wait(1800);anim.reset(states[start])}
  playing=false;if(stopF)anim.reset(states[step]);q('#banner').innerHTML=stopF?'Stopped.':'Done. Press play to watch again.'}
+const sp=document.createElement('button');sp.className='big';sp.id='aspeed';sp.textContent='🐢 Speed: slow';q('#astop').after(sp);sp.onclick=()=>{slow=!slow;sp.textContent=slow?'🐢 Speed: slow':'🐇 Speed: normal'};
 q('#aplay').onclick=()=>playAnim(false);q('#aall').onclick=()=>playAnim(true);q('#astop').onclick=()=>{stopF=true};
 ['#next','#prev'].forEach(i=>q(i).addEventListener('click',()=>{stopF=true}));
 document.querySelectorAll('#modeSeg button').forEach(b=>b.onclick=()=>{stopF=true;const a=b.dataset.m==='anim';q('#pairBox').hidden=a;q('#animBox').hidden=!a;document.querySelectorAll('#modeSeg button').forEach(x=>x.classList.toggle('on',x===b));if(a){anim.view(...HOLD);anim.reset(states[step]||states[0]);q('#banner').innerHTML='Press play. You get 5 seconds to hold your cube the right way, then watch the turn.'}});
