@@ -46,7 +46,7 @@ q('#solve').onclick=()=>{
   step=0;showPlayer();show();msg(moves.length?'Solution found: '+moves.length+' moves.':'Already solved!')
  }catch(e){msg("That cube isn't possible – a colour is probably wrong. Check each face against your cube.",1)}},40)};
 const VIEW={F:[-15,-15],R:[-15,-75],B:[-15,165],L:[-15,75],U:[-62,-15],D:[55,-15]};
-function show(){const n=moves.length,m=moves[step];q('#prev').disabled=!step;q('#next').disabled=step>=n;q('#barfill').style.width=(n?step/n*100:100)+'%';
+function show(){const n=moves.length,m=moves[step];if(!playing)anim.reset(states[step]);q('#prev').disabled=!step;q('#next').disabled=step>=n;q('#barfill').style.width=(n?step/n*100:100)+'%';
  if(!m){rs.paint(states[step],null);rs2.paint(states[step],null);q('#count').textContent='Done';q('#move').textContent='🎉 Solved!';q('#why').innerHTML='';rs.view(-28,-38);rs2.view(-28,-38);return}
  const f=m[0],mod=m[1]||'',sym=mod==="'"?'↺':mod==='2'?'½':'↻';
  rs.paint(states[step],f,sym);rs2.paint(states[step+1],f,'');rs.view(...VIEW[f]);rs2.view(...VIEW[f]);
@@ -110,6 +110,41 @@ q('#mir').onclick=()=>setMirror(!mirror);q('#dflip').onclick=()=>{dflip=!dflip;a
 q('#autob').onclick=()=>{auto=!auto;q('#autob').textContent='⏱ Auto: '+(auto?'on':'off');cd0=0;q('#cd').textContent=''};
 q('#stopcam').onclick=stopCam;q('#back').onclick=()=>{if(si>0){si--;camStep()}};q('#cap').onclick=doCapture;
 addEventListener('keydown',e=>{if(e.code==='Space'&&!q('#cam').hidden){e.preventDefault();doCapture()}});
+
+// ---- animated cube (27 cubies, real layer turns)
+const AX={R:['X',90],L:['X',-90],U:['Y',-90],D:['Y',90],F:['Z',90],B:['Z',-90]};
+const LAY={R:c=>c.x==1,L:c=>c.x==-1,U:c=>c.y==1,D:c=>c.y==-1,F:c=>c.z==1,B:c=>c.z==-1};
+const info=(f,x,y,z)=>({U:y==1&&[0,z+1,x+1],R:x==1&&[1,1-y,1-z],F:z==1&&[2,1-y,x+1],D:y==-1&&[3,1-z,x+1],L:x==-1&&[4,1-y,z+1],B:z==-1&&[5,1-y,1-x]})[f];
+function makeAnim(stage){const cube=document.createElement('div');cube.className='cube';stage.append(cube);const cs=[];
+ for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++)for(let z=-1;z<=1;z++){const el=document.createElement('div');el.className='cb',fs={};
+  for(const F of FACES){const f=document.createElement('div');f.className='cf f-'+F;const i=document.createElement('i');f.append(i);el.append(f);fs[F]=i}
+  const base='translate3d(calc(var(--c)*'+x+'),calc(var(--c)*'+(-y)+'),calc(var(--c)*'+z+'))';el.style.transform=base;cube.append(el);cs.push({el,x,y,z,fs,base})}
+ const o={cube,a:-25,b:-35};o.view=(a,b)=>{o.a=a;o.b=b;cube.style.transform='rotateX('+a+'deg) rotateY('+b+'deg)'};o.view(-25,-35);
+ let d=null;stage.addEventListener('pointerdown',e=>{d={x:e.clientX,y:e.clientY};cube.classList.add('drag')});
+ addEventListener('pointermove',e=>{if(!d)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;d.x=e.clientX;d.y=e.clientY;o.view(Math.max(-89,Math.min(89,o.a-dy*.6)),o.b+dx*.6)});
+ addEventListener('pointerup',()=>{if(d){cube.classList.remove('drag');d=null}});
+ o.paint=st=>{for(const c of cs)for(const F of FACES){const k=info(F,c.x,c.y,c.z);c.fs[F].style.backgroundColor=k?COL[st[9*k[0]+3*k[1]+k[2]]]:'transparent';c.fs[F].style.opacity=k?1:0}};
+ o.reset=st=>{cs.forEach(c=>{c.el.style.transition='none';c.el.style.transform=c.base});o.paint(st);cube.offsetWidth};
+ o.turn=(m,ms=950)=>new Promise(res=>{const[ax,ang]=AX[m[0]],a=ang*(m[1]==="'"?-1:m[1]==='2'?2:1);
+  cs.forEach(c=>{if(LAY[m[0]](c)){c.el.style.transition='transform '+ms+'ms cubic-bezier(.4,0,.2,1)';c.el.style.transform='rotate'+ax+'('+a+'deg) '+c.base}});setTimeout(res,ms+60)});
+ return o}
+const anim=makeAnim(q('#stage4'));let playing=false,stopF=false;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const say=m=>{const f=m[0],mod=m[1]||'';return 'Turn the '+chip(f)+' centre face (the '+SIDE[f]+' side) <b>'+(mod==="'"?'anticlockwise ¼ turn':mod==='2'?'half turn (180°)':'clockwise ¼ turn')+'</b>.'};
+const HOLD=[-25,-35],AV=m=>'UFR'.includes(m[0])?HOLD:VIEW[m[0]];
+async function playAnim(all){if(playing||step>=moves.length)return;playing=true;stopF=false;const start=step,end=all?moves.length:start+1;
+ anim.reset(states[start]);anim.view(...HOLD);
+ for(let t=5;t>0&&!stopF;t--){q('#acd').textContent=t;q('#banner').innerHTML='<b>Get ready.</b> Hold your cube like the model: '+chip('F')+' centre facing you, '+chip('U')+' centre on top.';await wait(1000)}
+ q('#acd').textContent='';
+ for(let i=start;i<end&&!stopF;i++){const m=moves[i],hid=!'UFR'.includes(m[0]);if(all){step=i;show()}
+  anim.view(...AV(m));q('#banner').innerHTML='<b>Move '+(i+1)+' of '+moves.length+':</b> '+say(m)+(hid?'<br>The camera moved to show the '+SIDE[m[0]]+' side. Your cube stays held the same way.':'');
+  await wait(hid?1300:900);if(stopF)break;await anim.turn(m);anim.reset(states[i+1]);await wait(900)}
+ if(all&&!stopF){step=end;playing=false;show()}
+ if(!all&&!stopF){await wait(900);anim.reset(states[start])}
+ playing=false;if(stopF)anim.reset(states[step]);q('#banner').innerHTML=stopF?'Stopped.':'Done. Press play to watch again.'}
+q('#aplay').onclick=()=>playAnim(false);q('#aall').onclick=()=>playAnim(true);q('#astop').onclick=()=>{stopF=true};
+['#next','#prev'].forEach(i=>q(i).addEventListener('click',()=>{stopF=true}));
+document.querySelectorAll('#modeSeg button').forEach(b=>b.onclick=()=>{stopF=true;const a=b.dataset.m==='anim';q('#pairBox').hidden=a;q('#animBox').hidden=!a;document.querySelectorAll('#modeSeg button').forEach(x=>x.classList.toggle('on',x===b));if(a){anim.view(...HOLD);anim.reset(states[step]||states[0]);q('#banner').innerHTML='Press play. You get 5 seconds to hold your cube the right way, then watch the turn.'}});
 q('#edit').onclick=showEnter;q('#link').onclick=()=>{linked=!linked;q('#link').textContent=linked?'🔗 Linked':'⛓ Unlinked'};q('#paintbtn').onclick=()=>q('#painter').scrollIntoView({behavior:'smooth'});
 addEventListener('keydown',e=>{if(!q('#vSolve').hidden){if(e.key==='ArrowRight')q('#next').click();if(e.key==='ArrowLeft')q('#prev').click()}});
 reset();

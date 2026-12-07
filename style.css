@@ -93,3 +93,11 @@ details summary{font-weight:800;cursor:pointer;font-size:1.1rem;margin-bottom:6p
 .arrow{font-size:clamp(1.6rem,7vw,2.6rem);color:var(--hi)}
 #bar{height:8px;background:#2f4a63;border-radius:99px;margin:8px 0 14px;overflow:hidden}#barfill{display:block;height:100%;width:0;background:var(--hi);border-radius:99px;transition:width .4s}
 .ph .linkb{flex:0}
+
+.stage.anim{--s:min(62vw,300px);--c:calc(var(--s)/3);margin:56px auto 52px}
+.cb{position:absolute;left:50%;top:50%;width:var(--c);height:var(--c);margin:calc(var(--c)/-2) 0 0 calc(var(--c)/-2);transform-style:preserve-3d}
+.cf{position:absolute;inset:0;background:#05080f;backface-visibility:hidden;padding:7%}
+.cf i{display:block;width:100%;height:100%;border-radius:16%;background-image:linear-gradient(145deg,#ffffff59,#ffffff00 45%,#00000038);box-shadow:inset 0 0 0 1.5px #ffffff2e}
+.cb .f-F{transform:translateZ(calc(var(--c)/2))}.cb .f-R{transform:rotateY(90deg) translateZ(calc(var(--c)/2))}.cb .f-B{transform:rotateY(180deg) translateZ(calc(var(--c)/2))}.cb .f-L{transform:rotateY(-90deg) translateZ(calc(var(--c)/2))}.cb .f-U{transform:rotateX(90deg) translateZ(calc(var(--c)/2))}.cb .f-D{transform:rotateX(-90deg) translateZ(calc(var(--c)/2))}
+.animwrap{position:relative}#acd{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:clamp(4rem,22vw,9rem);font-weight:900;color:var(--hi);text-shadow:0 4px 30px #000;pointer-events:none}
+#banner{text-align:center;min-height:3.4em;line-height:1.6;margin-top:8px}

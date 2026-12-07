@@ -15,8 +15,12 @@
 <div class="row ph"><button id="edit">← Edit cube</button><button id="link">🔗 Linked</button></div>
 <div id="count" class="muted" style="text-align:center;margin-top:10px"></div><div id="bar"><i id="barfill"></i></div>
 <div id="move"></div><div id="why"></div>
-<div class="pair"><div class="pc"><div class="stage" id="stage2"></div><span>Now</span></div><div class="arrow">➜</div><div class="pc"><div class="stage" id="stage3"></div><span>After</span></div></div>
+<div class="seg" id="modeSeg"><button class="on" data-m="pair">Before ➜ After</button><button data-m="anim">▶ Animation</button></div><div id="pairBox"><div class="pair"><div class="pc"><div class="stage" id="stage2"></div><span>Now</span></div><div class="arrow">➜</div><div class="pc"><div class="stage" id="stage3"></div><span>After</span></div></div>
 <div class="muted" style="text-align:center">Drag either cube to look around. Arrow keys also step through.</div>
+</div><div id="animBox" hidden><div id="banner" class="muted"></div>
+<div class="animwrap"><div class="stage anim" id="stage4"></div><div id="acd"></div></div>
+<div class="row"><button id="aplay" class="pri big">▶ Play this move</button><button id="aall" class="big">⏩ Play all</button><button id="astop" class="big">⏹ Stop</button></div>
+<div class="muted" style="text-align:center;margin-top:8px">Press play: you get 5 seconds to hold your cube the same way as the model, then the layer turns. You can drag the model to look around.</div></div>
 <div class="actionbar"><button id="prev" class="big">◀ Back</button><button id="next" class="pri big">Next ▶</button></div>
 </section>
 <div id="cam" hidden>
