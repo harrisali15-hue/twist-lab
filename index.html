@@ -1,13 +1,2437 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#131b2b"><link rel="manifest" href="manifest.json"><link rel="icon" href="icons/favicon.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="stylesheet" href="style.css"><title>Twist Lab – Timer</title></head><body>
-<header class="top"><a class="brand" href="index.html"><img src="icons/favicon.png" alt="">Twist Lab</a></header>
-<main>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#131b2b"><link rel="manifest" href="manifest.json"><link rel="icon" href="icons/favicon.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><title>Twist Lab</title>
+<style>
+:root{--bg:#131b2b;--card:#1b2a3f;--line:#2f4a63;--ink:#cfeae0;--mut:#8fb0b8;--acc:#5b91a3;--hi:#cfeae0;--ok:#8ee3c0;--warn:#f2c14e;--bad:#ff8a8a;--sh:0 10px 30px #0006}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+body{background:radial-gradient(90% 50% at 50% -10%,#2f4a6366,transparent 70%),var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:1.25rem;color:var(--hi);text-decoration:none}
+main{width:100%;max-width:1200px;margin:0 auto;padding:10px 16px 48px}
+.col{min-width:0}
+@media (min-width:900px){main.two{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}.stage{--s:min(30vw,270px)!important}}
+h2{font-size:clamp(1.05rem,4vw,1.3rem);margin:22px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px;margin:14px 0;box-shadow:var(--sh)}
+button,select{font:inherit;font-weight:700;color:var(--hi);background:#2f4a63;border:1px solid #5b91a3;border-radius:14px;padding:10px 16px;min-height:48px;cursor:pointer;transition:transform .12s,background .2s}
+button:hover{background:#3a5a76}button:active{transform:scale(.96)}
+button.pri{background:var(--hi);color:var(--bg);border-color:var(--hi)}
+button:disabled{opacity:.4}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1 1 auto}
+.muted{color:var(--mut);font-size:.9rem}
+#padwrap{margin-top:10px}
+#pad{user-select:none;touch-action:manipulation;text-align:center;border-radius:28px;padding:11vh 8px;cursor:pointer;background:linear-gradient(160deg,#2f4a63,#18253a);border:1px solid #5b91a3;box-shadow:var(--sh);transition:top .45s cubic-bezier(.4,0,.2,1),left .45s cubic-bezier(.4,0,.2,1),width .45s cubic-bezier(.4,0,.2,1),height .45s cubic-bezier(.4,0,.2,1),border-radius .45s,background .3s}
+#pad.full{border-radius:0;display:flex;flex-direction:column;justify-content:center;background:var(--bg);padding:0}
+#disp{font-size:clamp(3.2rem,19vw,7.5rem);font-variant-numeric:tabular-nums;font-weight:900;line-height:1;color:var(--hi);transition:font-size .45s}
+#pad.full #disp{font-size:clamp(4.5rem,30vw,16rem)}
+#pad.insp #disp{color:var(--warn)}#pad.run #disp{color:var(--ok)}
+#hint{margin-top:12px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:10px;margin-bottom:10px}
+.stats div{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 6px;text-align:center;color:var(--mut);font-size:.72rem;text-transform:uppercase;letter-spacing:.7px;font-weight:700}
+.stats b{display:block;color:var(--hi);font-size:clamp(1.15rem,5vw,1.5rem);text-transform:none;letter-spacing:0;font-variant-numeric:tabular-nums;margin-top:2px}
+ol#list{padding:0;margin:0;list-style:none;max-height:46vh;overflow:auto}
+#list li{display:flex;justify-content:space-between;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;font-weight:600}
+#list button{padding:0 10px;min-height:32px;background:none;border:0;color:var(--bad)}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:999px;background:#2f4a63;font-weight:800;margin:2px;font-size:.9em}
+.dot{width:14px;height:14px;border-radius:50%;display:inline-block;border:2px solid #fff6}
+/* 3D cube */
+.stage{--s:min(50vw,210px);width:var(--s);height:var(--s);margin:44px auto 44px;perspective:1000px;touch-action:none;cursor:grab;position:relative}
+.stage::after{content:'';position:absolute;left:8%;right:8%;bottom:-38px;height:24px;border-radius:50%;background:radial-gradient(#000a,#0000 70%);filter:blur(3px);pointer-events:none}
+.cube{width:100%;height:100%;position:relative;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.3,.8,.3,1)}.cube.drag{transition:none}
+.face{position:absolute;inset:0;display:grid;grid:repeat(3,1fr)/repeat(3,1fr);gap:4%;padding:4%;background:#05080f;border-radius:9%;backface-visibility:hidden;box-shadow:inset 0 0 0 2px #1b2a3f}
+.f-F{transform:translateZ(calc(var(--s)/2))}.f-R{transform:rotateY(90deg) translateZ(calc(var(--s)/2));filter:brightness(.88)}.f-B{transform:rotateY(180deg) translateZ(calc(var(--s)/2));filter:brightness(.8)}.f-L{transform:rotateY(-90deg) translateZ(calc(var(--s)/2));filter:brightness(.78)}.f-U{transform:rotateX(90deg) translateZ(calc(var(--s)/2));filter:brightness(1.12)}.f-D{transform:rotateX(-90deg) translateZ(calc(var(--s)/2));filter:brightness(.7)}
+.s{border-radius:16%;display:flex;align-items:center;justify-content:center;font-size:calc(var(--s)/3.2);font-weight:900;color:#000b;background-color:#3a4c63;background-image:linear-gradient(145deg,#ffffff59,#ffffff00 45%,#00000038);box-shadow:inset 0 0 0 1.5px #ffffff2e,inset 0 -3px 5px #0000003d}
+.s.hl{box-shadow:0 0 0 3px #fff,0 0 22px 4px #fff;animation:p 1s infinite alternate}@keyframes p{to{filter:brightness(1.3)}}
+.pal{display:flex;gap:10px;justify-content:center;margin:10px 0 0;position:sticky;top:0;z-index:8;background:var(--bg);padding:12px 0}
+.pal button{position:relative;width:54px;height:54px;min-height:0;padding:0;border-radius:16px;border:2px solid #ffffff55}
+.pal button.on{transform:translateY(-4px) scale(1.12);border-color:#fff;box-shadow:0 8px 18px #0008}
+.pal span{position:absolute;right:-6px;top:-9px;background:var(--bg);color:var(--hi);border:1px solid var(--line);border-radius:999px;font-size:.65rem;padding:2px 6px;font-weight:800}
+.pal .done span{background:var(--ok);color:var(--bg)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.tabs button{flex:1 1 30%;min-height:42px;padding:6px 8px;font-size:.85rem;text-transform:capitalize}
+.tabs button.on{background:var(--hi);color:var(--bg)}
+.fg{display:grid;grid:repeat(3,1fr)/repeat(3,1fr);gap:10px;width:min(100%,340px);aspect-ratio:1;margin:16px auto;touch-action:none;user-select:none}
+.fg div{background:#22344b;border-radius:18px;border:2px solid #ffffff2a;cursor:pointer;transition:transform .1s}.fg div:active{transform:scale(.94)}
+.fg div.ctr::after{content:'🔒';display:flex;height:100%;align-items:center;justify-content:center;font-size:1.4rem;opacity:.5}
+/* camera full screen */
+body.camopen{overflow:hidden}
+#cam{position:fixed;inset:0;z-index:100;background:#000;display:flex;flex-direction:column}
+#cam[hidden]{display:none}
+#camtop{display:flex;gap:10px;align-items:flex-start;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;background:#131b2bf2;font-size:.9rem;line-height:1.5;max-height:30vh;overflow:auto}
+#step{flex:1}#stopcam{min-height:40px;padding:6px 12px;flex:0 0 auto}
+#camview{position:relative;flex:1;min-height:0}
+#camview video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+#grid{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;grid:repeat(3,1fr)/repeat(3,1fr);pointer-events:none;border:3px solid #fff;border-radius:10px;overflow:hidden}
+#grid i{border:1px solid #fff9;display:flex;align-items:center;justify-content:center}#grid i:nth-child(5){background:var(--t,#0000);border:3px solid #fff}
+#grid b{width:46%;aspect-ratio:1;border-radius:50%;background:var(--c,#0000);border:3px solid #fff;box-shadow:0 0 0 2px #000a}
+#cd{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:clamp(5rem,30vw,12rem);font-weight:900;color:#fff;text-shadow:0 4px 30px #000;pointer-events:none}
+#cambot{display:flex;gap:4px;align-items:center;flex-wrap:wrap;justify-content:center;background:#131b2bf2;padding:6px 8px calc(8px + env(safe-area-inset-bottom))}
+.mm{text-align:center;font-size:.75rem;color:var(--mut);flex:0 0 auto;width:min(34vw,140px)}
+.stage.sm,.stage.mini{--s:min(20vw,84px)!important;margin:28px auto 24px;pointer-events:none}.stage.sm::after{display:none}
+#camctl{display:flex;gap:6px;flex-wrap:wrap;flex:1 1 220px;justify-content:center}#camctl button{min-height:42px;padding:6px 12px;font-size:.85rem}
+#cam:not([hidden])~#ph,#res:not([hidden])~#ph{display:none}
+#move{font-size:clamp(2.4rem,13vw,3.8rem);font-weight:900;text-align:center;color:var(--bg);background:var(--hi);border-radius:18px;padding:6px;margin-bottom:10px}
+#why{text-align:center;line-height:1.7}
+@media (max-width:260px){main{padding:4px}nav a{padding:8px 6px}}
+
+#low{position:absolute;left:50%;top:10px;transform:translateX(-50%);max-width:92%;background:var(--warn);color:#131b2b;font-weight:800;padding:8px 14px;border-radius:12px;text-align:center;font-size:.9rem;z-index:3}#low[hidden]{display:none}
+
+body{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+.top{max-width:1200px;margin:0 auto;padding:14px 16px 0}
+.brand{display:inline-flex;align-items:center;gap:10px;font-weight:900;font-size:1.2rem;color:var(--hi);text-decoration:none}.brand img{width:34px;height:34px;border-radius:10px}
+.tabbar{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:6px;width:min(92vw,380px);padding:6px;border-radius:24px;background:#1b2a3fee;border:1px solid var(--line);box-shadow:0 12px 34px #000a;backdrop-filter:blur(12px);z-index:40}
+.tabbar a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:18px;color:var(--mut);text-decoration:none;font-weight:800;font-size:.8rem}.tabbar a b{font-size:1.35rem}
+.tabbar a.on{background:var(--hi);color:var(--bg)}
+body.camopen .tabbar{display:none}
+.two{display:block}@media (min-width:900px){.two{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}}
+h1{margin:0 0 6px;font-size:clamp(1.4rem,6vw,2rem)}
+.big{min-height:58px;font-size:1.05rem;border-radius:18px}
+.hero .row{margin:12px 0 8px}
+.seg{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:12px 0 4px}.seg span{margin-right:4px}
+.seg button{min-height:40px;padding:6px 16px;border-radius:999px}.seg button.on{background:var(--hi);color:var(--bg)}
+details summary{font-weight:800;cursor:pointer;font-size:1.1rem;margin-bottom:6px}
+.actionbar{position:sticky;bottom:calc(88px + env(safe-area-inset-bottom));z-index:30;display:flex;gap:10px;margin:16px 0 0;padding:10px;border-radius:22px;background:#131b2bf0;border:1px solid var(--line);backdrop-filter:blur(10px)}.actionbar button{flex:1}.actionbar .pri{flex:2}
+.pair{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin:6px 0}
+.pc{text-align:center;color:var(--mut);font-weight:800;font-size:.85rem}
+.pair .stage{--s:min(24vw,150px)!important;margin:38px auto 34px}
+@media (min-width:900px){.pair .stage{--s:min(17vw,220px)!important}}
+.arrow{font-size:clamp(1.6rem,7vw,2.6rem);color:var(--hi)}
+#bar{height:8px;background:#2f4a63;border-radius:99px;margin:8px 0 14px;overflow:hidden}#barfill{display:block;height:100%;width:0;background:var(--hi);border-radius:99px;transition:width .4s}
+.ph .linkb{flex:0}
+
+.stage.anim{--s:min(62vw,300px);--c:calc(var(--s)/3);margin:56px auto 52px}
+.cb{position:absolute;left:50%;top:50%;width:var(--c);height:var(--c);margin:calc(var(--c)/-2) 0 0 calc(var(--c)/-2);transform-style:preserve-3d}
+.cf{position:absolute;inset:0;background:#05080f;backface-visibility:hidden;padding:7%}
+.cf i{display:block;width:100%;height:100%;border-radius:16%;background-image:linear-gradient(145deg,#ffffff59,#ffffff00 45%,#00000038);box-shadow:inset 0 0 0 1.5px #ffffff2e}
+.cb .f-F{transform:translateZ(calc(var(--c)/2))}.cb .f-R{transform:rotateY(90deg) translateZ(calc(var(--c)/2))}.cb .f-B{transform:rotateY(180deg) translateZ(calc(var(--c)/2))}.cb .f-L{transform:rotateY(-90deg) translateZ(calc(var(--c)/2))}.cb .f-U{transform:rotateX(90deg) translateZ(calc(var(--c)/2))}.cb .f-D{transform:rotateX(-90deg) translateZ(calc(var(--c)/2))}
+.animwrap{position:relative}#acd{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:clamp(4rem,22vw,9rem);font-weight:900;color:var(--hi);text-shadow:0 4px 30px #000;pointer-events:none}
+#banner{text-align:center;min-height:3.4em;line-height:1.6;margin-top:8px}
+
+.top{display:flex;justify-content:space-between;align-items:center}
+#gear{min-height:44px;width:44px;padding:0;border-radius:14px;font-size:1.25rem}
+#pad.place #disp{color:#ffd166}#pad.place{border-color:#ffd166}
+.modal{position:fixed;inset:0;z-index:90;background:#000a;display:flex;align-items:flex-end;justify-content:center}.modal[hidden]{display:none}
+.sheet{background:var(--bg);width:min(100%,720px);max-height:92vh;overflow:auto;border-radius:26px 26px 0 0;padding:16px 16px calc(24px + env(safe-area-inset-bottom));border:1px solid var(--line)}
+.sheet h3{margin:20px 0 8px;font-size:1.05rem}.sheet .row.top2{justify-content:space-between;flex-wrap:nowrap}
+.sheet select{width:100%;margin-top:8px}
+
+</style></head><body>
+<header class="top"><a class="brand" href="#timer"><img src="icons/favicon.png" alt="">Twist Lab</a><button id="gear" aria-label="Settings">⚙️</button></header>
+<main><section id="pgT">
 <div class="seg" id="insp"><span class="muted">Inspection</span><button data-v="0">Off</button><button data-v="5">5s</button><button data-v="10">10s</button><button data-v="15">15s</button></div>
 <div class="two"><div class="col">
 <div id="padwrap"><div id="pad" role="button" tabindex="0" aria-label="Timer"><div id="disp">0.00</div><div id="hint" class="muted">Tap anywhere here to start</div></div></div>
 </div><div class="col">
+<button id="perfb" class="pri big" style="width:100%;margin-bottom:10px">📊 Performance</button>
 <div class="stats"><div>Best<b id="sBest">–</b></div><div>ao5<b id="sA5">–</b></div><div>ao12<b id="sA12">–</b></div><div>Solves<b id="sN">0</b></div></div>
 <div class="stats"><div>Best ao5<b id="sB5">–</b></div><div>Best ao12<b id="sB12">–</b></div><div>Mean<b id="sMean">–</b></div></div>
 <details class="card" open><summary>History</summary><ol id="list"></ol><div class="row" style="margin-top:8px"><button id="clr">Clear all</button></div></details>
-</div></div></main>
-<nav class="tabbar"><a href="index.html" class="on"><b>⏱</b>Timer</a><a href="solver.html"><b>🧩</b>Solve</a></nav><script src="timer.js"></script></body></html>
+</div></div></section><section id="pgS" hidden>
+<section id="vEnter">
+<div class="card hero"><h1>Enter your cube</h1>
+<p class="muted">Hold it with the <span class="chip"><i class="dot" style="background:#1fa653"></i>GREEN centre</span> facing you and the <span class="chip"><i class="dot" style="background:#fff"></i>WHITE centre</span> on top. Then scan it, or paint it by hand.</p>
+<div class="row"><button id="scan" class="pri big">📷 Scan with camera</button><button id="paintbtn" class="big">🎨 Paint by hand</button></div>
+<div id="msg" class="muted"></div></div>
+<div id="painter" class="two"><div class="col"><div class="pal" id="pal"></div><div class="stage" id="stage"></div></div>
+<div class="col"><div class="muted" style="text-align:center">Pick a colour, then tap or drag across squares.</div><div class="tabs" id="tabs"></div><div class="fg" id="fg"></div></div></div>
+<div class="actionbar"><button id="reset" class="big">↺ Reset</button><button id="solve" class="pri big">Solve ▶</button></div>
+</section>
+<section id="vSolve" hidden>
+<div class="row ph"><button id="edit">← Edit cube</button><button id="link">🔗 Linked</button></div>
+<div id="count" class="muted" style="text-align:center;margin-top:10px"></div><div id="bar"><i id="barfill"></i></div>
+<div id="move"></div><div id="why"></div>
+<div class="seg" id="modeSeg"><button class="on" data-m="pair">Before ➜ After</button><button data-m="anim">▶ Animation</button></div><div id="pairBox"><div class="pair"><div class="pc"><div class="stage" id="stage2"></div><span>Now</span></div><div class="arrow">➜</div><div class="pc"><div class="stage" id="stage3"></div><span>After</span></div></div>
+<div class="muted" style="text-align:center">Drag either cube to look around. Arrow keys also step through.</div>
+</div><div id="animBox" hidden><div id="banner" class="muted"></div>
+<div class="animwrap"><div class="stage anim" id="stage4"></div><div id="acd"></div></div>
+<div class="row"><button id="aplay" class="pri big">▶ Play this move</button><button id="aall" class="big">⏩ Play all</button><button id="astop" class="big">⏹ Stop</button></div>
+<div class="muted" style="text-align:center;margin-top:8px">Press play: you get 5 seconds to hold your cube the same way as the model, then the layer turns. You can drag the model to look around.</div></div>
+<div class="actionbar"><button id="prev" class="big">◀ Back</button><button id="next" class="pri big">Next ▶</button></div>
+</section>
+<div id="cam" hidden>
+ <div id="camtop"><div id="step"></div><button id="stopcam" aria-label="Close">✕</button></div>
+ <div id="camview"><video id="vid" playsinline muted></video><div id="grid"><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i></div><div id="cd"></div><div id="low" hidden>⚠ Low light – colours may be misread. Move somewhere brighter or turn on a light.</div></div>
+ <div id="cambot"><div class="mm"><div class="stage sm" id="mini"></div>Do this</div><div class="mm"><div class="stage sm" id="prog"></div>Progress</div>
+ <div id="camctl"><button id="cap" class="pri">📸 Capture (Space)</button><button id="autob">⏱ Auto: off</button><button id="back">◀ Back</button><button id="mir">↔ Mirrored</button><button id="dflip">⇄ Picture</button><button id="flip" hidden>🔄 Camera</button></div></div></div>
+<canvas id="cv" hidden></canvas>
+</section></main>
+<div class="modal" id="perf" hidden><div class="sheet"><div class="row top2"><h2 style="margin:0">📊 Performance</h2><button id="perfx" aria-label="Close">✕</button></div><div id="perfbody"></div></div></div>
+<div class="modal" id="sett" hidden><div class="sheet"><div class="row top2"><h2 style="margin:0">⚙️ Settings</h2><button id="settx" aria-label="Close">✕</button></div>
+<div class="card"><h3 style="margin-top:0">Back up your times</h3><p class="muted">Save all your solve times to a .json file, or load them back in (for example on a new phone).</p>
+<div class="row"><button id="expb" class="pri">⬇ Export .json</button><button id="impb">⬆ Import .json</button></div>
+<select id="impmode"><option value="merge">When importing: merge with my current times</option><option value="replace">When importing: replace my current times</option></select>
+<input type="file" id="impf" accept=".json,application/json" hidden><div id="setmsg" class="muted" style="margin-top:10px"></div></div></div></div>
+<nav class="tabbar"><a href="#timer" class="on"><b>⏱</b>Timer</a><a href="#solve"><b>🧩</b>Solve</a></nav>
+<script>
+(function() {
+  // Centers
+  var B, BL, BR, Cube, D, DB, DBL, DF, DFR, DL, DLF, DR, DRB, F, FL, FR, L, R, U, UB, UBR, UF, UFL, UL, ULB, UR, URF, centerColor, centerFacelet, cornerColor, cornerFacelet, edgeColor, edgeFacelet;
+
+  [U, R, F, D, L, B] = [0, 1, 2, 3, 4, 5];
+
+  // Corners
+  [URF, UFL, ULB, UBR, DFR, DLF, DBL, DRB] = [0, 1, 2, 3, 4, 5, 6, 7];
+
+  // Edges
+  [UR, UF, UL, UB, DR, DF, DL, DB, FR, FL, BL, BR] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+
+  [centerFacelet, cornerFacelet, edgeFacelet] = (function() {
+    var _B, _D, _F, _L, _R, _U;
+    _U = function(x) {
+      return x - 1;
+    };
+    _R = function(x) {
+      return _U(9) + x;
+    };
+    _F = function(x) {
+      return _R(9) + x;
+    };
+    _D = function(x) {
+      return _F(9) + x;
+    };
+    _L = function(x) {
+      return _D(9) + x;
+    };
+    _B = function(x) {
+      return _L(9) + x;
+    };
+    return [
+      // Centers
+      [4,
+      13,
+      22,
+      31,
+      40,
+      49],
+      // Corners
+      [[_U(9),
+      _R(1),
+      _F(3)],
+      [_U(7),
+      _F(1),
+      _L(3)],
+      [_U(1),
+      _L(1),
+      _B(3)],
+      [_U(3),
+      _B(1),
+      _R(3)],
+      [_D(3),
+      _F(9),
+      _R(7)],
+      [_D(1),
+      _L(9),
+      _F(7)],
+      [_D(7),
+      _B(9),
+      _L(7)],
+      [_D(9),
+      _R(9),
+      _B(7)]],
+      // Edges
+      [[_U(6),
+      _R(2)],
+      [_U(8),
+      _F(2)],
+      [_U(4),
+      _L(2)],
+      [_U(2),
+      _B(2)],
+      [_D(6),
+      _R(8)],
+      [_D(2),
+      _F(8)],
+      [_D(4),
+      _L(8)],
+      [_D(8),
+      _B(8)],
+      [_F(6),
+      _R(4)],
+      [_F(4),
+      _L(6)],
+      [_B(6),
+      _L(4)],
+      [_B(4),
+      _R(6)]]
+    ];
+  })();
+
+  centerColor = ['U', 'R', 'F', 'D', 'L', 'B'];
+
+  cornerColor = [['U', 'R', 'F'], ['U', 'F', 'L'], ['U', 'L', 'B'], ['U', 'B', 'R'], ['D', 'F', 'R'], ['D', 'L', 'F'], ['D', 'B', 'L'], ['D', 'R', 'B']];
+
+  edgeColor = [['U', 'R'], ['U', 'F'], ['U', 'L'], ['U', 'B'], ['D', 'R'], ['D', 'F'], ['D', 'L'], ['D', 'B'], ['F', 'R'], ['F', 'L'], ['B', 'L'], ['B', 'R']];
+
+  Cube = (function() {
+    var faceNames, faceNums, parseAlg;
+
+    class Cube {
+      constructor(other) {
+        var x;
+        if (other != null) {
+          this.init(other);
+        } else {
+          this.identity();
+        }
+        // For moves to avoid allocating new objects each time
+        this.newCenter = (function() {
+          var k, results;
+          results = [];
+          for (x = k = 0; k <= 5; x = ++k) {
+            results.push(0);
+          }
+          return results;
+        })();
+        this.newCp = (function() {
+          var k, results;
+          results = [];
+          for (x = k = 0; k <= 7; x = ++k) {
+            results.push(0);
+          }
+          return results;
+        })();
+        this.newEp = (function() {
+          var k, results;
+          results = [];
+          for (x = k = 0; k <= 11; x = ++k) {
+            results.push(0);
+          }
+          return results;
+        })();
+        this.newCo = (function() {
+          var k, results;
+          results = [];
+          for (x = k = 0; k <= 7; x = ++k) {
+            results.push(0);
+          }
+          return results;
+        })();
+        this.newEo = (function() {
+          var k, results;
+          results = [];
+          for (x = k = 0; k <= 11; x = ++k) {
+            results.push(0);
+          }
+          return results;
+        })();
+      }
+
+      init(state) {
+        this.center = state.center.slice(0);
+        this.co = state.co.slice(0);
+        this.ep = state.ep.slice(0);
+        this.cp = state.cp.slice(0);
+        return this.eo = state.eo.slice(0);
+      }
+
+      identity() {
+        var x;
+        // Initialize to the identity cube
+        this.center = [0, 1, 2, 3, 4, 5];
+        this.cp = [0, 1, 2, 3, 4, 5, 6, 7];
+        this.co = (function() {
+          var k, results;
+          results = [];
+          for (x = k = 0; k <= 7; x = ++k) {
+            results.push(0);
+          }
+          return results;
+        })();
+        this.ep = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+        return this.eo = (function() {
+          var k, results;
+          results = [];
+          for (x = k = 0; k <= 11; x = ++k) {
+            results.push(0);
+          }
+          return results;
+        })();
+      }
+
+      toJSON() {
+        return {
+          center: this.center,
+          cp: this.cp,
+          co: this.co,
+          ep: this.ep,
+          eo: this.eo
+        };
+      }
+
+      asString() {
+        var corner, edge, i, k, l, m, n, o, ori, p, result;
+        result = [];
+        for (i = k = 0; k <= 5; i = ++k) {
+          result[9 * i + 4] = centerColor[this.center[i]];
+        }
+        for (i = l = 0; l <= 7; i = ++l) {
+          corner = this.cp[i];
+          ori = this.co[i];
+          for (n = m = 0; m <= 2; n = ++m) {
+            result[cornerFacelet[i][(n + ori) % 3]] = cornerColor[corner][n];
+          }
+        }
+        for (i = o = 0; o <= 11; i = ++o) {
+          edge = this.ep[i];
+          ori = this.eo[i];
+          for (n = p = 0; p <= 1; n = ++p) {
+            result[edgeFacelet[i][(n + ori) % 2]] = edgeColor[edge][n];
+          }
+        }
+        return result.join('');
+      }
+
+      static fromString(str) {
+        var col1, col2, cube, i, j, k, l, m, o, ori, p, q, r, ref;
+        cube = new Cube;
+        for (i = k = 0; k <= 5; i = ++k) {
+          for (j = l = 0; l <= 5; j = ++l) {
+            if (str[9 * i + 4] === centerColor[j]) {
+              cube.center[i] = j;
+            }
+          }
+        }
+        for (i = m = 0; m <= 7; i = ++m) {
+          for (ori = o = 0; o <= 2; ori = ++o) {
+            if ((ref = str[cornerFacelet[i][ori]]) === 'U' || ref === 'D') {
+              break;
+            }
+          }
+          col1 = str[cornerFacelet[i][(ori + 1) % 3]];
+          col2 = str[cornerFacelet[i][(ori + 2) % 3]];
+          for (j = p = 0; p <= 7; j = ++p) {
+            if (col1 === cornerColor[j][1] && col2 === cornerColor[j][2]) {
+              cube.cp[i] = j;
+              cube.co[i] = ori % 3;
+            }
+          }
+        }
+        for (i = q = 0; q <= 11; i = ++q) {
+          for (j = r = 0; r <= 11; j = ++r) {
+            if (str[edgeFacelet[i][0]] === edgeColor[j][0] && str[edgeFacelet[i][1]] === edgeColor[j][1]) {
+              cube.ep[i] = j;
+              cube.eo[i] = 0;
+              break;
+            }
+            if (str[edgeFacelet[i][0]] === edgeColor[j][1] && str[edgeFacelet[i][1]] === edgeColor[j][0]) {
+              cube.ep[i] = j;
+              cube.eo[i] = 1;
+              break;
+            }
+          }
+        }
+        return cube;
+      }
+
+      clone() {
+        return new Cube(this.toJSON());
+      }
+
+      // A class method returning a new random cube
+      static random() {
+        return new Cube().randomize();
+      }
+
+      isSolved() {
+        var c, cent, clone, e, k, l, m;
+        clone = this.clone();
+        clone.move(clone.upright());
+        for (cent = k = 0; k <= 5; cent = ++k) {
+          if (clone.center[cent] !== cent) {
+            return false;
+          }
+        }
+        for (c = l = 0; l <= 7; c = ++l) {
+          if (clone.cp[c] !== c) {
+            return false;
+          }
+          if (clone.co[c] !== 0) {
+            return false;
+          }
+        }
+        for (e = m = 0; m <= 11; e = ++m) {
+          if (clone.ep[e] !== e) {
+            return false;
+          }
+          if (clone.eo[e] !== 0) {
+            return false;
+          }
+        }
+        return true;
+      }
+
+      // Multiply this Cube with another Cube, restricted to centers.
+      centerMultiply(other) {
+        var from, k, to;
+        for (to = k = 0; k <= 5; to = ++k) {
+          from = other.center[to];
+          this.newCenter[to] = this.center[from];
+        }
+        [this.center, this.newCenter] = [this.newCenter, this.center];
+        return this;
+      }
+
+      // Multiply this Cube with another Cube, restricted to corners.
+      cornerMultiply(other) {
+        var from, k, to;
+        for (to = k = 0; k <= 7; to = ++k) {
+          from = other.cp[to];
+          this.newCp[to] = this.cp[from];
+          this.newCo[to] = (this.co[from] + other.co[to]) % 3;
+        }
+        [this.cp, this.newCp] = [this.newCp, this.cp];
+        [this.co, this.newCo] = [this.newCo, this.co];
+        return this;
+      }
+
+      // Multiply this Cube with another Cube, restricted to edges
+      edgeMultiply(other) {
+        var from, k, to;
+        for (to = k = 0; k <= 11; to = ++k) {
+          from = other.ep[to];
+          this.newEp[to] = this.ep[from];
+          this.newEo[to] = (this.eo[from] + other.eo[to]) % 2;
+        }
+        [this.ep, this.newEp] = [this.newEp, this.ep];
+        [this.eo, this.newEo] = [this.newEo, this.eo];
+        return this;
+      }
+
+      // Multiply this cube with another Cube
+      multiply(other) {
+        this.centerMultiply(other);
+        this.cornerMultiply(other);
+        this.edgeMultiply(other);
+        return this;
+      }
+
+      move(arg) {
+        var face, k, l, len, move, power, ref, ref1, x;
+        ref = parseAlg(arg);
+        for (k = 0, len = ref.length; k < len; k++) {
+          move = ref[k];
+          face = move / 3 | 0;
+          power = move % 3;
+          for (x = l = 0, ref1 = power; (0 <= ref1 ? l <= ref1 : l >= ref1); x = 0 <= ref1 ? ++l : --l) {
+            this.multiply(Cube.moves[face]);
+          }
+        }
+        return this;
+      }
+
+      upright() {
+        var clone, i, j, k, l, result;
+        clone = this.clone();
+        result = [];
+        for (i = k = 0; k <= 5; i = ++k) {
+          if (clone.center[i] === F) {
+            break;
+          }
+        }
+        switch (i) {
+          case D:
+            result.push("x");
+            break;
+          case U:
+            result.push("x'");
+            break;
+          case B:
+            result.push("x2");
+            break;
+          case R:
+            result.push("y");
+            break;
+          case L:
+            result.push("y'");
+        }
+        if (result.length) {
+          clone.move(result[0]);
+        }
+        for (j = l = 0; l <= 5; j = ++l) {
+          if (clone.center[j] === U) {
+            break;
+          }
+        }
+        switch (j) {
+          case L:
+            result.push("z");
+            break;
+          case R:
+            result.push("z'");
+            break;
+          case D:
+            result.push("z2");
+        }
+        return result.join(' ');
+      }
+
+      static inverse(arg) {
+        var face, k, len, move, power, result, str;
+        result = (function() {
+          var k, len, ref, results;
+          ref = parseAlg(arg);
+          results = [];
+          for (k = 0, len = ref.length; k < len; k++) {
+            move = ref[k];
+            face = move / 3 | 0;
+            power = move % 3;
+            results.push(face * 3 + -(power - 1) + 1);
+          }
+          return results;
+        })();
+        result.reverse();
+        if (typeof arg === 'string') {
+          str = '';
+          for (k = 0, len = result.length; k < len; k++) {
+            move = result[k];
+            face = move / 3 | 0;
+            power = move % 3;
+            str += faceNames[face];
+            if (power === 1) {
+              str += '2';
+            } else if (power === 2) {
+              str += "'";
+            }
+            str += ' ';
+          }
+          return str.substring(0, str.length - 1);
+        } else if (arg.length != null) {
+          return result;
+        } else {
+          return result[0];
+        }
+      }
+
+    };
+
+    Cube.prototype.randomize = (function() {
+      var arePermutationsValid, generateValidRandomOrientation, generateValidRandomPermutation, getNumSwaps, isOrientationValid, randint, randomizeOrientation, result, shuffle;
+      randint = function(min, max) {
+        return min + Math.floor(Math.random() * (max - min + 1));
+      };
+      // Fisher-Yates shuffle adapted from https://stackoverflow.com/questions/2450954/how-to-randomize-shuffle-a-javascript-array
+      shuffle = function(array) {
+        var currentIndex, randomIndex, temporaryValue;
+        currentIndex = array.length;
+        // While there remain elements to shuffle...
+        while (currentIndex !== 0) {
+          // Pick a remaining element...
+          randomIndex = randint(0, currentIndex - 1);
+          currentIndex -= 1;
+          // And swap it with the current element.
+          temporaryValue = array[currentIndex];
+          [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+        }
+      };
+      getNumSwaps = function(arr) {
+        var cur, cycleLength, i, k, numSwaps, ref, seen, x;
+        numSwaps = 0;
+        seen = (function() {
+          var k, ref, results;
+          results = [];
+          for (x = k = 0, ref = arr.length - 1; (0 <= ref ? k <= ref : k >= ref); x = 0 <= ref ? ++k : --k) {
+            results.push(false);
+          }
+          return results;
+        })();
+        while (true) {
+          // We compute the cycle decomposition
+          cur = -1;
+          for (i = k = 0, ref = arr.length - 1; (0 <= ref ? k <= ref : k >= ref); i = 0 <= ref ? ++k : --k) {
+            if (!seen[i]) {
+              cur = i;
+              break;
+            }
+          }
+          if (cur === -1) {
+            break;
+          }
+          cycleLength = 0;
+          while (!seen[cur]) {
+            seen[cur] = true;
+            cycleLength++;
+            cur = arr[cur];
+          }
+          // A cycle is equivalent to cycleLength + 1 swaps
+          numSwaps += cycleLength + 1;
+        }
+        return numSwaps;
+      };
+      arePermutationsValid = function(cp, ep) {
+        var numSwaps;
+        numSwaps = getNumSwaps(ep) + getNumSwaps(cp);
+        return numSwaps % 2 === 0;
+      };
+      generateValidRandomPermutation = function(cp, ep) {
+        // Each shuffle only takes around 12 operations and there's a 50%
+        // chance of a valid permutation so it'll finish in very good time
+        shuffle(ep);
+        shuffle(cp);
+        while (!arePermutationsValid(cp, ep)) {
+          shuffle(ep);
+          shuffle(cp);
+        }
+      };
+      randomizeOrientation = function(arr, numOrientations) {
+        var i, k, ori, ref;
+        ori = 0;
+        for (i = k = 0, ref = arr.length - 1; (0 <= ref ? k <= ref : k >= ref); i = 0 <= ref ? ++k : --k) {
+          ori += (arr[i] = randint(0, numOrientations - 1));
+        }
+      };
+      isOrientationValid = function(arr, numOrientations) {
+        return arr.reduce(function(a, b) {
+          return a + b;
+        }) % numOrientations === 0;
+      };
+      generateValidRandomOrientation = function(co, eo) {
+        // There is a 1/2 and 1/3 probably respectively of each of these
+        // succeeding so the probability of them running 10 times before
+        // success is already only 1% and only gets exponentially lower
+        // and each generation is only in the 10s of operations which is nothing
+        randomizeOrientation(co, 3);
+        while (!isOrientationValid(co, 3)) {
+          randomizeOrientation(co, 3);
+        }
+        randomizeOrientation(eo, 2);
+        while (!isOrientationValid(eo, 2)) {
+          randomizeOrientation(eo, 2);
+        }
+      };
+      result = function() {
+        generateValidRandomPermutation(this.cp, this.ep);
+        generateValidRandomOrientation(this.co, this.eo);
+        return this;
+      };
+      return result;
+    })();
+
+    Cube.moves = [
+      {
+        // U
+        center: [0, 1, 2, 3, 4, 5],
+        cp: [UBR,
+      URF,
+      UFL,
+      ULB,
+      DFR,
+      DLF,
+      DBL,
+      DRB],
+        co: [0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0],
+        ep: [UB,
+      UR,
+      UF,
+      UL,
+      DR,
+      DF,
+      DL,
+      DB,
+      FR,
+      FL,
+      BL,
+      BR],
+        eo: [0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0]
+      },
+      {
+        // R
+        center: [0, 1, 2, 3, 4, 5],
+        cp: [DFR,
+      UFL,
+      ULB,
+      URF,
+      DRB,
+      DLF,
+      DBL,
+      UBR],
+        co: [2,
+      0,
+      0,
+      1,
+      1,
+      0,
+      0,
+      2],
+        ep: [FR,
+      UF,
+      UL,
+      UB,
+      BR,
+      DF,
+      DL,
+      DB,
+      DR,
+      FL,
+      BL,
+      UR],
+        eo: [0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0]
+      },
+      {
+        // F
+        center: [0, 1, 2, 3, 4, 5],
+        cp: [UFL,
+      DLF,
+      ULB,
+      UBR,
+      URF,
+      DFR,
+      DBL,
+      DRB],
+        co: [1,
+      2,
+      0,
+      0,
+      2,
+      1,
+      0,
+      0],
+        ep: [UR,
+      FL,
+      UL,
+      UB,
+      DR,
+      FR,
+      DL,
+      DB,
+      UF,
+      DF,
+      BL,
+      BR],
+        eo: [0,
+      1,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      1,
+      1,
+      0,
+      0]
+      },
+      {
+        // D
+        center: [0, 1, 2, 3, 4, 5],
+        cp: [URF,
+      UFL,
+      ULB,
+      UBR,
+      DLF,
+      DBL,
+      DRB,
+      DFR],
+        co: [0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0],
+        ep: [UR,
+      UF,
+      UL,
+      UB,
+      DF,
+      DL,
+      DB,
+      DR,
+      FR,
+      FL,
+      BL,
+      BR],
+        eo: [0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0]
+      },
+      {
+        // L
+        center: [0, 1, 2, 3, 4, 5],
+        cp: [URF,
+      ULB,
+      DBL,
+      UBR,
+      DFR,
+      UFL,
+      DLF,
+      DRB],
+        co: [0,
+      1,
+      2,
+      0,
+      0,
+      2,
+      1,
+      0],
+        ep: [UR,
+      UF,
+      BL,
+      UB,
+      DR,
+      DF,
+      FL,
+      DB,
+      FR,
+      UL,
+      DL,
+      BR],
+        eo: [0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0]
+      },
+      {
+        // B
+        center: [0, 1, 2, 3, 4, 5],
+        cp: [URF,
+      UFL,
+      UBR,
+      DRB,
+      DFR,
+      DLF,
+      ULB,
+      DBL],
+        co: [0,
+      0,
+      1,
+      2,
+      0,
+      0,
+      2,
+      1],
+        ep: [UR,
+      UF,
+      UL,
+      BR,
+      DR,
+      DF,
+      DL,
+      BL,
+      FR,
+      FL,
+      UB,
+      DB],
+        eo: [0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      1,
+      1]
+      },
+      {
+        // E
+        center: [U,
+      F,
+      L,
+      D,
+      B,
+      R],
+        cp: [URF,
+      UFL,
+      ULB,
+      UBR,
+      DFR,
+      DLF,
+      DBL,
+      DRB],
+        co: [0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0],
+        ep: [UR,
+      UF,
+      UL,
+      UB,
+      DR,
+      DF,
+      DL,
+      DB,
+      FL,
+      BL,
+      BR,
+      FR],
+        eo: [0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1]
+      },
+      {
+        // M
+        center: [B,
+      R,
+      U,
+      F,
+      L,
+      D],
+        cp: [URF,
+      UFL,
+      ULB,
+      UBR,
+      DFR,
+      DLF,
+      DBL,
+      DRB],
+        co: [0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0],
+        ep: [UR,
+      UB,
+      UL,
+      DB,
+      DR,
+      UF,
+      DL,
+      DF,
+      FR,
+      FL,
+      BL,
+      BR],
+        eo: [0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0]
+      },
+      {
+        // S
+        center: [L,
+      U,
+      F,
+      R,
+      D,
+      B],
+        cp: [URF,
+      UFL,
+      ULB,
+      UBR,
+      DFR,
+      DLF,
+      DBL,
+      DRB],
+        co: [0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0],
+        ep: [UL,
+      UF,
+      DL,
+      UB,
+      UR,
+      DF,
+      DR,
+      DB,
+      FR,
+      FL,
+      BL,
+      BR],
+        eo: [1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0]
+      }
+    ];
+
+    faceNums = {
+      U: 0,
+      R: 1,
+      F: 2,
+      D: 3,
+      L: 4,
+      B: 5,
+      E: 6,
+      M: 7,
+      S: 8,
+      x: 9,
+      y: 10,
+      z: 11,
+      u: 12,
+      r: 13,
+      f: 14,
+      d: 15,
+      l: 16,
+      b: 17
+    };
+
+    faceNames = {
+      0: 'U',
+      1: 'R',
+      2: 'F',
+      3: 'D',
+      4: 'L',
+      5: 'B',
+      6: 'E',
+      7: 'M',
+      8: 'S',
+      9: 'x',
+      10: 'y',
+      11: 'z',
+      12: 'u',
+      13: 'r',
+      14: 'f',
+      15: 'd',
+      16: 'l',
+      17: 'b'
+    };
+
+    parseAlg = function(arg) {
+      var k, len, move, part, power, ref, results;
+      if (typeof arg === 'string') {
+        ref = arg.split(/\s+/);
+        // String
+        results = [];
+        for (k = 0, len = ref.length; k < len; k++) {
+          part = ref[k];
+          if (part.length === 0) {
+            // First and last can be empty
+            continue;
+          }
+          if (part.length > 2) {
+            throw new Error(`Invalid move: ${part}`);
+          }
+          move = faceNums[part[0]];
+          if (move === void 0) {
+            throw new Error(`Invalid move: ${part}`);
+          }
+          if (part.length === 1) {
+            power = 0;
+          } else {
+            if (part[1] === '2') {
+              power = 1;
+            } else if (part[1] === "'") {
+              power = 2;
+            } else {
+              throw new Error(`Invalid move: ${part}`);
+            }
+          }
+          results.push(move * 3 + power);
+        }
+        return results;
+      } else if (arg.length != null) {
+        // Already an array
+        return arg;
+      } else {
+        // A single move
+        return [arg];
+      }
+    };
+
+    // x
+    Cube.moves.push(new Cube().move("R M' L'").toJSON());
+
+    // y
+    Cube.moves.push(new Cube().move("U E' D'").toJSON());
+
+    // z
+    Cube.moves.push(new Cube().move("F S B'").toJSON());
+
+    // u
+    Cube.moves.push(new Cube().move("U E'").toJSON());
+
+    // r
+    Cube.moves.push(new Cube().move("R M'").toJSON());
+
+    // f
+    Cube.moves.push(new Cube().move("F S").toJSON());
+
+    // d
+    Cube.moves.push(new Cube().move("D E").toJSON());
+
+    // l
+    Cube.moves.push(new Cube().move("L M").toJSON());
+
+    // b
+    Cube.moves.push(new Cube().move("B S'").toJSON());
+
+    return Cube;
+
+  }).call(this);
+
+  //# Globals
+  if (typeof module !== "undefined" && module !== null) {
+    module.exports = Cube;
+  } else {
+    this.Cube = Cube;
+  }
+
+}).call(this);
+
+</script><script>
+(function() {
+  var B, BL, BR, Cnk, Cube, D, DB, DBL, DF, DFR, DL, DLF, DR, DRB, F, FL, FR, Include, L, N_FLIP, N_FRtoBR, N_PARITY, N_SLICE1, N_SLICE2, N_TWIST, N_UBtoDF, N_URFtoDLF, N_URtoDF, N_URtoUL, R, U, UB, UBR, UF, UFL, UL, ULB, UR, URF, allMoves1, allMoves2, computeMoveTable, computePruningTable, faceNames, faceNums, factorial, key, max, mergeURtoDF, moveTableParams, nextMoves1, nextMoves2, permutationIndex, pruning, pruningTableParams, rotateLeft, rotateRight, value,
+    indexOf = [].indexOf;
+
+  Cube = this.Cube || require('./cube');
+
+  // Centers
+  [U, R, F, D, L, B] = [0, 1, 2, 3, 4, 5];
+
+  // Corners
+  [URF, UFL, ULB, UBR, DFR, DLF, DBL, DRB] = [0, 1, 2, 3, 4, 5, 6, 7];
+
+  // Edges
+  [UR, UF, UL, UB, DR, DF, DL, DB, FR, FL, BL, BR] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+
+  //# Helpers
+
+  // n choose k, i.e. the binomial coeffiecient
+  Cnk = function(n, k) {
+    var i, j, s;
+    if (n < k) {
+      return 0;
+    }
+    if (k > n / 2) {
+      k = n - k;
+    }
+    s = 1;
+    i = n;
+    j = 1;
+    while (i !== n - k) {
+      s *= i;
+      s /= j;
+      i--;
+      j++;
+    }
+    return s;
+  };
+
+  // n!
+  factorial = function(n) {
+    var f, i, m, ref;
+    f = 1;
+    for (i = m = 2, ref = n; (2 <= ref ? m <= ref : m >= ref); i = 2 <= ref ? ++m : --m) {
+      f *= i;
+    }
+    return f;
+  };
+
+  // Maximum of two values
+  max = function(a, b) {
+    if (a > b) {
+      return a;
+    } else {
+      return b;
+    }
+  };
+
+  // Rotate elements between l and r left by one place
+  rotateLeft = function(array, l, r) {
+    var i, m, ref, ref1, tmp;
+    tmp = array[l];
+    for (i = m = ref = l, ref1 = r - 1; (ref <= ref1 ? m <= ref1 : m >= ref1); i = ref <= ref1 ? ++m : --m) {
+      array[i] = array[i + 1];
+    }
+    return array[r] = tmp;
+  };
+
+  // Rotate elements between l and r right by one place
+  rotateRight = function(array, l, r) {
+    var i, m, ref, ref1, tmp;
+    tmp = array[r];
+    for (i = m = ref = r, ref1 = l + 1; (ref <= ref1 ? m <= ref1 : m >= ref1); i = ref <= ref1 ? ++m : --m) {
+      array[i] = array[i - 1];
+    }
+    return array[l] = tmp;
+  };
+
+  // Generate a function that computes permutation indices.
+
+  // The permutation index actually encodes two indices: Combination,
+  // i.e. positions of the cubies start..end (A) and their respective
+  // permutation (B). The maximum value for B is
+
+  //   maxB = (end - start + 1)!
+
+  // and the index is A * maxB + B
+  permutationIndex = function(context, start, end, fromEnd = false) {
+    var i, maxAll, maxB, maxOur, our, permName;
+    maxOur = end - start;
+    maxB = factorial(maxOur + 1);
+    if (context === 'corners') {
+      maxAll = 7;
+      permName = 'cp';
+    } else {
+      maxAll = 11;
+      permName = 'ep';
+    }
+    our = (function() {
+      var m, ref, results;
+      results = [];
+      for (i = m = 0, ref = maxOur; (0 <= ref ? m <= ref : m >= ref); i = 0 <= ref ? ++m : --m) {
+        results.push(0);
+      }
+      return results;
+    })();
+    return function(index) {
+      var a, b, c, j, k, m, o, p, perm, q, ref, ref1, ref10, ref2, ref3, ref4, ref5, ref6, ref7, ref8, ref9, t, u, w, x, y, z;
+      if (index != null) {
+        for (i = m = 0, ref = maxOur; (0 <= ref ? m <= ref : m >= ref); i = 0 <= ref ? ++m : --m) {
+          // Reset our to [start..end]
+          our[i] = i + start;
+        }
+        b = index % maxB; // permutation
+        a = index / maxB | 0; // combination
+        
+        // Invalidate all edges
+        perm = this[permName];
+        for (i = o = 0, ref1 = maxAll; (0 <= ref1 ? o <= ref1 : o >= ref1); i = 0 <= ref1 ? ++o : --o) {
+          perm[i] = -1;
+        }
+// Generate permutation from index b
+        for (j = p = 1, ref2 = maxOur; (1 <= ref2 ? p <= ref2 : p >= ref2); j = 1 <= ref2 ? ++p : --p) {
+          k = b % (j + 1);
+          b = b / (j + 1) | 0;
+          // TODO: Implement rotateRightBy(our, 0, j, k)
+          while (k > 0) {
+            rotateRight(our, 0, j);
+            k--;
+          }
+        }
+        // Generate combination and set our edges
+        x = maxOur;
+        if (fromEnd) {
+          for (j = q = 0, ref3 = maxAll; (0 <= ref3 ? q <= ref3 : q >= ref3); j = 0 <= ref3 ? ++q : --q) {
+            c = Cnk(maxAll - j, x + 1);
+            if (a - c >= 0) {
+              perm[j] = our[maxOur - x];
+              a -= c;
+              x--;
+            }
+          }
+        } else {
+          for (j = t = ref4 = maxAll; (ref4 <= 0 ? t <= 0 : t >= 0); j = ref4 <= 0 ? ++t : --t) {
+            c = Cnk(j, x + 1);
+            if (a - c >= 0) {
+              perm[j] = our[x];
+              a -= c;
+              x--;
+            }
+          }
+        }
+        return this;
+      } else {
+        perm = this[permName];
+        for (i = u = 0, ref5 = maxOur; (0 <= ref5 ? u <= ref5 : u >= ref5); i = 0 <= ref5 ? ++u : --u) {
+          our[i] = -1;
+        }
+        a = b = x = 0;
+        // Compute the index a < ((maxAll + 1) choose (maxOur + 1)) and
+        // the permutation
+        if (fromEnd) {
+          for (j = w = ref6 = maxAll; (ref6 <= 0 ? w <= 0 : w >= 0); j = ref6 <= 0 ? ++w : --w) {
+            if ((start <= (ref7 = perm[j]) && ref7 <= end)) {
+              a += Cnk(maxAll - j, x + 1);
+              our[maxOur - x] = perm[j];
+              x++;
+            }
+          }
+        } else {
+          for (j = y = 0, ref8 = maxAll; (0 <= ref8 ? y <= ref8 : y >= ref8); j = 0 <= ref8 ? ++y : --y) {
+            if ((start <= (ref9 = perm[j]) && ref9 <= end)) {
+              a += Cnk(j, x + 1);
+              our[x] = perm[j];
+              x++;
+            }
+          }
+        }
+// Compute the index b < (maxOur + 1)! for the permutation
+        for (j = z = ref10 = maxOur; (ref10 <= 0 ? z <= 0 : z >= 0); j = ref10 <= 0 ? ++z : --z) {
+          k = 0;
+          while (our[j] !== start + j) {
+            rotateLeft(our, 0, j);
+            k++;
+          }
+          b = (j + 1) * b + k;
+        }
+        return a * maxB + b;
+      }
+    };
+  };
+
+  Include = {
+    // The twist of the 8 corners, 0 <= twist < 3^7. The orientation of
+    // the DRB corner is fully determined by the orientation of the other
+    // corners.
+    twist: function(twist) {
+      var i, m, o, ori, parity, v;
+      if (twist != null) {
+        parity = 0;
+        for (i = m = 6; m >= 0; i = --m) {
+          ori = twist % 3;
+          twist = (twist / 3) | 0;
+          this.co[i] = ori;
+          parity += ori;
+        }
+        this.co[7] = (3 - parity % 3) % 3;
+        return this;
+      } else {
+        v = 0;
+        for (i = o = 0; o <= 6; i = ++o) {
+          v = 3 * v + this.co[i];
+        }
+        return v;
+      }
+    },
+    // The flip of the 12 edges, 0 <= flip < 2^11. The orientation of the
+    // BR edge is fully determined by the orientation of the other edges.
+    flip: function(flip) {
+      var i, m, o, ori, parity, v;
+      if (flip != null) {
+        parity = 0;
+        for (i = m = 10; m >= 0; i = --m) {
+          ori = flip % 2;
+          flip = flip / 2 | 0;
+          this.eo[i] = ori;
+          parity += ori;
+        }
+        this.eo[11] = (2 - parity % 2) % 2;
+        return this;
+      } else {
+        v = 0;
+        for (i = o = 0; o <= 10; i = ++o) {
+          v = 2 * v + this.eo[i];
+        }
+        return v;
+      }
+    },
+    // Parity of the corner permutation
+    cornerParity: function() {
+      var i, j, m, o, ref, ref1, ref2, ref3, s;
+      s = 0;
+      for (i = m = ref = DRB, ref1 = URF + 1; (ref <= ref1 ? m <= ref1 : m >= ref1); i = ref <= ref1 ? ++m : --m) {
+        for (j = o = ref2 = i - 1, ref3 = URF; (ref2 <= ref3 ? o <= ref3 : o >= ref3); j = ref2 <= ref3 ? ++o : --o) {
+          if (this.cp[j] > this.cp[i]) {
+            s++;
+          }
+        }
+      }
+      return s % 2;
+    },
+    // Parity of the edges permutation. Parity of corners and edges are
+    // the same if the cube is solvable.
+    edgeParity: function() {
+      var i, j, m, o, ref, ref1, ref2, ref3, s;
+      s = 0;
+      for (i = m = ref = BR, ref1 = UR + 1; (ref <= ref1 ? m <= ref1 : m >= ref1); i = ref <= ref1 ? ++m : --m) {
+        for (j = o = ref2 = i - 1, ref3 = UR; (ref2 <= ref3 ? o <= ref3 : o >= ref3); j = ref2 <= ref3 ? ++o : --o) {
+          if (this.ep[j] > this.ep[i]) {
+            s++;
+          }
+        }
+      }
+      return s % 2;
+    },
+    // Permutation of the six corners URF, UFL, ULB, UBR, DFR, DLF
+    URFtoDLF: permutationIndex('corners', URF, DLF),
+    // Permutation of the three edges UR, UF, UL
+    URtoUL: permutationIndex('edges', UR, UL),
+    // Permutation of the three edges UB, DR, DF
+    UBtoDF: permutationIndex('edges', UB, DF),
+    // Permutation of the six edges UR, UF, UL, UB, DR, DF
+    URtoDF: permutationIndex('edges', UR, DF),
+    // Permutation of the equator slice edges FR, FL, BL and BR
+    FRtoBR: permutationIndex('edges', FR, BR, true)
+  };
+
+  for (key in Include) {
+    value = Include[key];
+    Cube.prototype[key] = value;
+  }
+
+  computeMoveTable = function(context, coord, size) {
+    var apply, cube, i, inner, j, k, m, move, o, p, ref, results;
+    // Loop through all valid values for the coordinate, setting cube's
+    // state in each iteration. Then apply each of the 18 moves to the
+    // cube, and compute the resulting coordinate.
+    apply = context === 'corners' ? 'cornerMultiply' : 'edgeMultiply';
+    cube = new Cube;
+    results = [];
+    for (i = m = 0, ref = size - 1; (0 <= ref ? m <= ref : m >= ref); i = 0 <= ref ? ++m : --m) {
+      cube[coord](i);
+      inner = [];
+      for (j = o = 0; o <= 5; j = ++o) {
+        move = Cube.moves[j];
+        for (k = p = 0; p <= 2; k = ++p) {
+          cube[apply](move);
+          inner.push(cube[coord]());
+        }
+        // 4th face turn restores the cube
+        cube[apply](move);
+      }
+      results.push(inner);
+    }
+    return results;
+  };
+
+  // Because we only have the phase 2 URtoDF coordinates, we need to
+  // merge the URtoUL and UBtoDF coordinates to URtoDF in the beginning
+  // of phase 2.
+  mergeURtoDF = (function() {
+    var a, b;
+    a = new Cube;
+    b = new Cube;
+    return function(URtoUL, UBtoDF) {
+      var i, m;
+      // Collisions can be found because unset are set to -1
+      a.URtoUL(URtoUL);
+      b.UBtoDF(UBtoDF);
+      for (i = m = 0; m <= 7; i = ++m) {
+        if (a.ep[i] !== -1) {
+          if (b.ep[i] !== -1) {
+            return -1; // collision
+          } else {
+            b.ep[i] = a.ep[i];
+          }
+        }
+      }
+      return b.URtoDF();
+    };
+  })();
+
+  N_TWIST = 2187; // 3^7 corner orientations
+
+  N_FLIP = 2048; // 2^11 possible edge flips
+
+  N_PARITY = 2; // 2 possible parities
+
+  N_FRtoBR = 11880; // 12!/(12-4)! permutations of FR..BR edges
+
+  N_SLICE1 = 495; // (12 choose 4) possible positions of FR..BR edges
+
+  N_SLICE2 = 24; // 4! permutations of FR..BR edges in phase 2
+
+  N_URFtoDLF = 20160; // 8!/(8-6)! permutations of URF..DLF corners
+
+  
+  // The URtoDF move table is only computed for phase 2 because the full
+  // table would have >650000 entries
+  N_URtoDF = 20160; // 8!/(8-6)! permutation of UR..DF edges in phase 2
+
+  N_URtoUL = 1320; // 12!/(12-3)! permutations of UR..UL edges
+
+  N_UBtoDF = 1320; // 12!/(12-3)! permutations of UB..DF edges
+
+  
+  // The move table for parity is so small that it's included here
+  Cube.moveTables = {
+    parity: [[1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0, 1], [0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0]],
+    twist: null,
+    flip: null,
+    FRtoBR: null,
+    URFtoDLF: null,
+    URtoDF: null,
+    URtoUL: null,
+    UBtoDF: null,
+    mergeURtoDF: null
+  };
+
+  // Other move tables are computed on the fly
+  moveTableParams = {
+    // name: [scope, size]
+    twist: ['corners', N_TWIST],
+    flip: ['edges', N_FLIP],
+    FRtoBR: ['edges', N_FRtoBR],
+    URFtoDLF: ['corners', N_URFtoDLF],
+    URtoDF: ['edges', N_URtoDF],
+    URtoUL: ['edges', N_URtoUL],
+    UBtoDF: ['edges', N_UBtoDF],
+    mergeURtoDF: []
+  };
+
+  Cube.computeMoveTables = function(...tables) {
+    var len, m, name, scope, size, tableName;
+    if (tables.length === 0) {
+      tables = (function() {
+        var results;
+        results = [];
+        for (name in moveTableParams) {
+          results.push(name);
+        }
+        return results;
+      })();
+    }
+    for (m = 0, len = tables.length; m < len; m++) {
+      tableName = tables[m];
+      if (this.moveTables[tableName] !== null) {
+        // Already computed
+        continue;
+      }
+      if (tableName === 'mergeURtoDF') {
+        this.moveTables.mergeURtoDF = (function() {
+          var UBtoDF, URtoUL, o, results;
+          results = [];
+          for (URtoUL = o = 0; o <= 335; URtoUL = ++o) {
+            results.push((function() {
+              var p, results1;
+              results1 = [];
+              for (UBtoDF = p = 0; p <= 335; UBtoDF = ++p) {
+                results1.push(mergeURtoDF(URtoUL, UBtoDF));
+              }
+              return results1;
+            })());
+          }
+          return results;
+        })();
+      } else {
+        [scope, size] = moveTableParams[tableName];
+        this.moveTables[tableName] = computeMoveTable(scope, tableName, size);
+      }
+    }
+    return this;
+  };
+
+  // Phase 1: All moves are valid
+  allMoves1 = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17];
+
+  // The list of next valid phase 1 moves when the given face was turned
+  // in the last move
+  nextMoves1 = (function() {
+    var face, lastFace, m, next, o, p, power, results;
+    results = [];
+    for (lastFace = m = 0; m <= 5; lastFace = ++m) {
+      next = [];
+// Don't allow commuting moves, e.g. U U'. Also make sure that
+// opposite faces are always moved in the same order, i.e. allow
+// U D but no D U. This avoids sequences like U D U'.
+      for (face = o = 0; o <= 5; face = ++o) {
+        if (face !== lastFace && face !== lastFace - 3) {
+// single, double or inverse move
+          for (power = p = 0; p <= 2; power = ++p) {
+            next.push(face * 3 + power);
+          }
+        }
+      }
+      results.push(next);
+    }
+    return results;
+  })();
+
+  // Phase 2: Double moves of all faces plus quarter moves of U and D
+  allMoves2 = [0, 1, 2, 4, 7, 9, 10, 11, 13, 16];
+
+  nextMoves2 = (function() {
+    var face, lastFace, len, m, next, o, p, power, powers, results;
+    results = [];
+    for (lastFace = m = 0; m <= 5; lastFace = ++m) {
+      next = [];
+      for (face = o = 0; o <= 5; face = ++o) {
+        if (!(face !== lastFace && face !== lastFace - 3)) {
+          continue;
+        }
+        // Allow all moves of U and D and double moves of others
+        powers = face === 0 || face === 3 ? [0, 1, 2] : [1];
+        for (p = 0, len = powers.length; p < len; p++) {
+          power = powers[p];
+          next.push(face * 3 + power);
+        }
+      }
+      results.push(next);
+    }
+    return results;
+  })();
+
+  // 8 values are encoded in one number
+  pruning = function(table, index, value) {
+    var pos, shift, slot;
+    pos = index % 8;
+    slot = index >> 3;
+    shift = pos << 2;
+    if (value != null) {
+      // Set
+      table[slot] &= ~(0xF << shift);
+      table[slot] |= value << shift;
+      return value;
+    } else {
+      // Get
+      return (table[slot] & (0xF << shift)) >>> shift;
+    }
+  };
+
+  computePruningTable = function(phase, size, currentCoords, nextIndex) {
+    var current, depth, done, index, len, m, move, moves, next, o, ref, table, x;
+    // Initialize all values to 0xF
+    table = (function() {
+      var m, ref, results;
+      results = [];
+      for (x = m = 0, ref = Math.ceil(size / 8) - 1; (0 <= ref ? m <= ref : m >= ref); x = 0 <= ref ? ++m : --m) {
+        results.push(0xFFFFFFFF);
+      }
+      return results;
+    })();
+    if (phase === 1) {
+      moves = allMoves1;
+    } else {
+      moves = allMoves2;
+    }
+    depth = 0;
+    pruning(table, 0, depth);
+    done = 1;
+    // In each iteration, take each state found in the previous depth and
+    // compute the next state. Stop when all states have been assigned a
+    // depth.
+    while (done !== size) {
+      for (index = m = 0, ref = size - 1; (0 <= ref ? m <= ref : m >= ref); index = 0 <= ref ? ++m : --m) {
+        if (!(pruning(table, index) === depth)) {
+          continue;
+        }
+        current = currentCoords(index);
+        for (o = 0, len = moves.length; o < len; o++) {
+          move = moves[o];
+          next = nextIndex(current, move);
+          if (pruning(table, next) === 0xF) {
+            pruning(table, next, depth + 1);
+            done++;
+          }
+        }
+      }
+      depth++;
+    }
+    return table;
+  };
+
+  Cube.pruningTables = {
+    sliceTwist: null,
+    sliceFlip: null,
+    sliceURFtoDLFParity: null,
+    sliceURtoDFParity: null
+  };
+
+  pruningTableParams = {
+    // name: [phase, size, currentCoords, nextIndex]
+    sliceTwist: [
+      1,
+      N_SLICE1 * N_TWIST,
+      function(index) {
+        return [index % N_SLICE1,
+      index / N_SLICE1 | 0];
+      },
+      function(current,
+      move) {
+        var newSlice,
+      newTwist,
+      slice,
+      twist;
+        [slice,
+      twist] = current;
+        newSlice = Cube.moveTables.FRtoBR[slice * 24][move] / 24 | 0;
+        newTwist = Cube.moveTables.twist[twist][move];
+        return newTwist * N_SLICE1 + newSlice;
+      }
+    ],
+    sliceFlip: [
+      1,
+      N_SLICE1 * N_FLIP,
+      function(index) {
+        return [index % N_SLICE1,
+      index / N_SLICE1 | 0];
+      },
+      function(current,
+      move) {
+        var flip,
+      newFlip,
+      newSlice,
+      slice;
+        [slice,
+      flip] = current;
+        newSlice = Cube.moveTables.FRtoBR[slice * 24][move] / 24 | 0;
+        newFlip = Cube.moveTables.flip[flip][move];
+        return newFlip * N_SLICE1 + newSlice;
+      }
+    ],
+    sliceURFtoDLFParity: [
+      2,
+      N_SLICE2 * N_URFtoDLF * N_PARITY,
+      function(index) {
+        return [index % 2,
+      (index / 2 | 0) % N_SLICE2,
+      (index / 2 | 0) / N_SLICE2 | 0];
+      },
+      function(current,
+      move) {
+        var URFtoDLF,
+      newParity,
+      newSlice,
+      newURFtoDLF,
+      parity,
+      slice;
+        [parity,
+      slice,
+      URFtoDLF] = current;
+        newParity = Cube.moveTables.parity[parity][move];
+        newSlice = Cube.moveTables.FRtoBR[slice][move];
+        newURFtoDLF = Cube.moveTables.URFtoDLF[URFtoDLF][move];
+        return (newURFtoDLF * N_SLICE2 + newSlice) * 2 + newParity;
+      }
+    ],
+    sliceURtoDFParity: [
+      2,
+      N_SLICE2 * N_URtoDF * N_PARITY,
+      function(index) {
+        return [index % 2,
+      (index / 2 | 0) % N_SLICE2,
+      (index / 2 | 0) / N_SLICE2 | 0];
+      },
+      function(current,
+      move) {
+        var URtoDF,
+      newParity,
+      newSlice,
+      newURtoDF,
+      parity,
+      slice;
+        [parity,
+      slice,
+      URtoDF] = current;
+        newParity = Cube.moveTables.parity[parity][move];
+        newSlice = Cube.moveTables.FRtoBR[slice][move];
+        newURtoDF = Cube.moveTables.URtoDF[URtoDF][move];
+        return (newURtoDF * N_SLICE2 + newSlice) * 2 + newParity;
+      }
+    ]
+  };
+
+  Cube.computePruningTables = function(...tables) {
+    var len, m, name, params, tableName;
+    if (tables.length === 0) {
+      tables = (function() {
+        var results;
+        results = [];
+        for (name in pruningTableParams) {
+          results.push(name);
+        }
+        return results;
+      })();
+    }
+    for (m = 0, len = tables.length; m < len; m++) {
+      tableName = tables[m];
+      if (this.pruningTables[tableName] !== null) {
+        // Already computed
+        continue;
+      }
+      params = pruningTableParams[tableName];
+      this.pruningTables[tableName] = computePruningTable(...params);
+    }
+    return this;
+  };
+
+  Cube.initSolver = function() {
+    Cube.computeMoveTables();
+    return Cube.computePruningTables();
+  };
+
+  Cube.prototype.solveUpright = function(maxDepth = 22) {
+    var State, freeStates, moveNames, phase1, phase1search, phase2, phase2search, solution, state, x;
+    // Names for all moves, i.e. U, U2, U', F, F2, ...
+    moveNames = (function() {
+      var face, faceName, m, o, power, powerName, result;
+      faceName = ['U', 'R', 'F', 'D', 'L', 'B'];
+      powerName = ['', '2', "'"];
+      result = [];
+      for (face = m = 0; m <= 5; face = ++m) {
+        for (power = o = 0; o <= 2; power = ++o) {
+          result.push(faceName[face] + powerName[power]);
+        }
+      }
+      return result;
+    })();
+    State = class State {
+      constructor(cube) {
+        this.parent = null;
+        this.lastMove = null;
+        this.depth = 0;
+        if (cube) {
+          this.init(cube);
+        }
+      }
+
+      init(cube) {
+        // Phase 1 coordinates
+        this.flip = cube.flip();
+        this.twist = cube.twist();
+        this.slice = cube.FRtoBR() / N_SLICE2 | 0;
+        // Phase 2 coordinates
+        this.parity = cube.cornerParity();
+        this.URFtoDLF = cube.URFtoDLF();
+        this.FRtoBR = cube.FRtoBR();
+        // These are later merged to URtoDF when phase 2 begins
+        this.URtoUL = cube.URtoUL();
+        this.UBtoDF = cube.UBtoDF();
+        return this;
+      }
+
+      solution() {
+        if (this.parent) {
+          return this.parent.solution() + moveNames[this.lastMove] + ' ';
+        } else {
+          return '';
+        }
+      }
+
+      //# Helpers
+      move(table, index, move) {
+        return Cube.moveTables[table][index][move];
+      }
+
+      pruning(table, index) {
+        return pruning(Cube.pruningTables[table], index);
+      }
+
+      //# Phase 1
+
+      // Return the next valid phase 1 moves for this state
+      moves1() {
+        if (this.lastMove !== null) {
+          return nextMoves1[this.lastMove / 3 | 0];
+        } else {
+          return allMoves1;
+        }
+      }
+
+      // Compute the minimum number of moves to the end of phase 1
+      minDist1() {
+        var d1, d2;
+        // The maximum number of moves to the end of phase 1 wrt. the
+        // combination flip and slice coordinates only
+        d1 = this.pruning('sliceFlip', N_SLICE1 * this.flip + this.slice);
+        // The combination of twist and slice coordinates
+        d2 = this.pruning('sliceTwist', N_SLICE1 * this.twist + this.slice);
+        // The true minimal distance is the maximum of these two
+        return max(d1, d2);
+      }
+
+      // Compute the next phase 1 state for the given move
+      next1(move) {
+        var next;
+        next = freeStates.pop();
+        next.parent = this;
+        next.lastMove = move;
+        next.depth = this.depth + 1;
+        next.flip = this.move('flip', this.flip, move);
+        next.twist = this.move('twist', this.twist, move);
+        next.slice = this.move('FRtoBR', this.slice * 24, move) / 24 | 0;
+        return next;
+      }
+
+      //# Phase 2
+
+      // Return the next valid phase 2 moves for this state
+      moves2() {
+        if (this.lastMove !== null) {
+          return nextMoves2[this.lastMove / 3 | 0];
+        } else {
+          return allMoves2;
+        }
+      }
+
+      // Compute the minimum number of moves to the solved cube
+      minDist2() {
+        var d1, d2, index1, index2;
+        index1 = (N_SLICE2 * this.URtoDF + this.FRtoBR) * N_PARITY + this.parity;
+        d1 = this.pruning('sliceURtoDFParity', index1);
+        index2 = (N_SLICE2 * this.URFtoDLF + this.FRtoBR) * N_PARITY + this.parity;
+        d2 = this.pruning('sliceURFtoDLFParity', index2);
+        return max(d1, d2);
+      }
+
+      // Initialize phase 2 coordinates
+      init2(top = true) {
+        if (this.parent === null) {
+          return;
+        }
+        // For other states, the phase 2 state is computed based on
+        // parent's state.
+        // Already assigned for the initial state
+        this.parent.init2(false);
+        this.URFtoDLF = this.move('URFtoDLF', this.parent.URFtoDLF, this.lastMove);
+        this.FRtoBR = this.move('FRtoBR', this.parent.FRtoBR, this.lastMove);
+        this.parity = this.move('parity', this.parent.parity, this.lastMove);
+        this.URtoUL = this.move('URtoUL', this.parent.URtoUL, this.lastMove);
+        this.UBtoDF = this.move('UBtoDF', this.parent.UBtoDF, this.lastMove);
+        if (top) {
+          // This is the initial phase 2 state. Get the URtoDF coordinate
+          // by merging URtoUL and UBtoDF
+          return this.URtoDF = this.move('mergeURtoDF', this.URtoUL, this.UBtoDF);
+        }
+      }
+
+      // Compute the next phase 2 state for the given move
+      next2(move) {
+        var next;
+        next = freeStates.pop();
+        next.parent = this;
+        next.lastMove = move;
+        next.depth = this.depth + 1;
+        next.URFtoDLF = this.move('URFtoDLF', this.URFtoDLF, move);
+        next.FRtoBR = this.move('FRtoBR', this.FRtoBR, move);
+        next.parity = this.move('parity', this.parity, move);
+        next.URtoDF = this.move('URtoDF', this.URtoDF, move);
+        return next;
+      }
+
+    };
+    solution = null;
+    phase1search = function(state) {
+      var depth, m, ref, results;
+      depth = 0;
+      results = [];
+      for (depth = m = 1, ref = maxDepth; (1 <= ref ? m <= ref : m >= ref); depth = 1 <= ref ? ++m : --m) {
+        phase1(state, depth);
+        if (solution !== null) {
+          break;
+        }
+        results.push(depth++);
+      }
+      return results;
+    };
+    phase1 = function(state, depth) {
+      var len, m, move, next, ref, ref1, results;
+      if (depth === 0) {
+        if (state.minDist1() === 0) {
+          // Make sure we don't start phase 2 with a phase 2 move as the
+          // last move in phase 1, because phase 2 would then repeat the
+          // same move.
+          if (state.lastMove === null || (ref = state.lastMove, indexOf.call(allMoves2, ref) < 0)) {
+            return phase2search(state);
+          }
+        }
+      } else if (depth > 0) {
+        if (state.minDist1() <= depth) {
+          ref1 = state.moves1();
+          results = [];
+          for (m = 0, len = ref1.length; m < len; m++) {
+            move = ref1[m];
+            next = state.next1(move);
+            phase1(next, depth - 1);
+            freeStates.push(next);
+            if (solution !== null) {
+              break;
+            } else {
+              results.push(void 0);
+            }
+          }
+          return results;
+        }
+      }
+    };
+    phase2search = function(state) {
+      var depth, m, ref, results;
+      // Initialize phase 2 coordinates
+      state.init2();
+      results = [];
+      for (depth = m = 1, ref = maxDepth - state.depth; (1 <= ref ? m <= ref : m >= ref); depth = 1 <= ref ? ++m : --m) {
+        phase2(state, depth);
+        if (solution !== null) {
+          break;
+        }
+        results.push(depth++);
+      }
+      return results;
+    };
+    phase2 = function(state, depth) {
+      var len, m, move, next, ref, results;
+      if (depth === 0) {
+        if (state.minDist2() === 0) {
+          return solution = state.solution();
+        }
+      } else if (depth > 0) {
+        if (state.minDist2() <= depth) {
+          ref = state.moves2();
+          results = [];
+          for (m = 0, len = ref.length; m < len; m++) {
+            move = ref[m];
+            next = state.next2(move);
+            phase2(next, depth - 1);
+            freeStates.push(next);
+            if (solution !== null) {
+              break;
+            } else {
+              results.push(void 0);
+            }
+          }
+          return results;
+        }
+      }
+    };
+    freeStates = (function() {
+      var m, ref, results;
+      results = [];
+      for (x = m = 0, ref = maxDepth + 1; (0 <= ref ? m <= ref : m >= ref); x = 0 <= ref ? ++m : --m) {
+        results.push(new State);
+      }
+      return results;
+    })();
+    state = freeStates.pop().init(this);
+    phase1search(state);
+    freeStates.push(state);
+    // Trim the trailing space
+    if (solution.length > 0) {
+      solution = solution.substring(0, solution.length - 1);
+    }
+    return solution;
+  };
+
+  faceNums = {
+    U: 0,
+    R: 1,
+    F: 2,
+    D: 3,
+    L: 4,
+    B: 5
+  };
+
+  faceNames = {
+    0: 'U',
+    1: 'R',
+    2: 'F',
+    3: 'D',
+    4: 'L',
+    5: 'B'
+  };
+
+  Cube.prototype.solve = function(maxDepth = 22) {
+    var clone, len, m, move, ref, rotation, solution, upright, uprightSolution;
+    clone = this.clone();
+    upright = clone.upright();
+    clone.move(upright);
+    rotation = new Cube().move(upright).center;
+    uprightSolution = clone.solveUpright(maxDepth);
+    solution = [];
+    ref = uprightSolution.split(' ');
+    for (m = 0, len = ref.length; m < len; m++) {
+      move = ref[m];
+      solution.push(faceNames[rotation[faceNums[move[0]]]]);
+      if (move.length > 1) {
+        solution[solution.length - 1] += move[1];
+      }
+    }
+    return solution.join(' ');
+  };
+
+  Cube.scramble = function() {
+    return Cube.inverse(Cube.random().solve());
+  };
+
+}).call(this);
+
+</script><script>
+(()=>{
+const $=s=>document.querySelector(s),KEY='cubetimer.v1';
+let data={times:[],when:[],insp:10};
+try{Object.assign(data,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
+if(!Array.isArray(data.times))data.times=[];if(!Array.isArray(data.when))data.when=[];while(data.when.length<data.times.length)data.when.unshift(null);data.when.length=data.times.length;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}};
+const fmt=ms=>{if(ms==null||isNaN(ms))return'–';const s=ms/1000;if(s<60)return s.toFixed(2);const m=Math.floor(s/60);return m+':'+(s-m*60).toFixed(2).padStart(5,'0')};
+const avg=(a,n)=>{if(a.length<n)return null;const x=a.slice(-n).slice().sort((p,q)=>p-q).slice(1,-1);return x.reduce((p,q)=>p+q,0)/x.length};
+const bestAvg=(a,n)=>{let b=null;for(let i=n;i<=a.length;i++){const v=avg(a.slice(0,i),n);if(v!=null&&(b==null||v<b))b=v}return b};
+let state='idle',t0=0,raf=0,inspEnd=0;
+const pad=$('#pad'),disp=$('#disp'),hint=$('#hint'),wrap=$('#padwrap');
+function expand(){if(pad.classList.contains('full'))return;const r=pad.getBoundingClientRect();wrap.style.height=r.height+'px';Object.assign(pad.style,{position:'fixed',top:r.top+'px',left:r.left+'px',width:r.width+'px',height:r.height+'px',zIndex:50,margin:0});pad.getBoundingClientRect();pad.classList.add('full');Object.assign(pad.style,{top:'0px',left:'0px',width:'100vw',height:'100dvh'})}
+function collapse(){if(!pad.classList.contains('full'))return;const r=wrap.getBoundingClientRect();pad.classList.remove('full');Object.assign(pad.style,{top:r.top+'px',left:r.left+'px',width:r.width+'px',height:r.height+'px'});setTimeout(()=>{pad.removeAttribute('style');wrap.style.height=''},480)}
+function set(s,h){state=s;pad.classList.remove('insp','run','place');if(s==='inspect')pad.classList.add('insp');if(s==='place')pad.classList.add('place');if(s==='run')pad.classList.add('run');hint.innerHTML=h}
+function startRun(){expand();cancelAnimationFrame(raf);t0=performance.now();set('run','Tap to stop');const f=()=>{disp.textContent=fmt(performance.now()-t0);raf=requestAnimationFrame(f)};f()}
+function startPlace(){cancelAnimationFrame(raf);expand();const end=performance.now()+3000;set('place','');const f=()=>{const left=end-performance.now();if(left<=0){startRun();return}const k=Math.ceil(left/1000);disp.textContent=k;hint.innerHTML='Put the cube <b>down on a surface</b> and take your hands off.<br>Your solve starts in '+k+'… <span class="muted">(tap to start now)</span>';raf=requestAnimationFrame(f)};f()}
+function startInspect(){expand();inspEnd=performance.now()+data.insp*1000;set('inspect','Inspect your cube. Tap when ready.');const f=()=>{const left=inspEnd-performance.now();if(left<=0){startPlace();return}disp.textContent=Math.ceil(left/1000);raf=requestAnimationFrame(f)};f()}
+function stop(){cancelAnimationFrame(raf);const t=Math.round(performance.now()-t0);disp.textContent=fmt(t);data.times.push(t);data.when.push(Date.now());save();set('idle','Tap to start');render();collapse()}
+function press(){if(state==='idle'){data.insp>0?startInspect():startRun()}else if(state==='inspect')startPlace();else if(state==='place'){cancelAnimationFrame(raf);startRun()}else stop()}
+pad.addEventListener('pointerdown',e=>{e.preventDefault();press()});
+addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&!$('#pgT').hidden&&!document.querySelector('.modal:not([hidden])')){e.preventDefault();press()}});
+function render(){const a=data.times;
+$('#sBest').textContent=fmt(a.length?Math.min(...a):null);$('#sA5').textContent=fmt(avg(a,5));$('#sA12').textContent=fmt(avg(a,12));
+$('#sB5').textContent=fmt(bestAvg(a,5));$('#sB12').textContent=fmt(bestAvg(a,12));$('#sN').textContent=a.length;
+$('#sMean').textContent=fmt(a.length?a.reduce((p,q)=>p+q,0)/a.length:null);
+const best=a.length?Math.min(...a):0,ul=$('#list');ul.innerHTML='';
+for(let i=a.length-1;i>=0;i--){const li=document.createElement('li'),w=data.when[i];li.innerHTML='<span>'+(i+1)+'. '+(a[i]===best?'🏆 ':'')+fmt(a[i])+(w?' <small class="muted">'+new Date(w).toLocaleDateString(undefined,{day:'numeric',month:'short'})+'</small>':'')+'</span>';const b=document.createElement('button');b.textContent='✕';b.setAttribute('aria-label','Delete');b.onclick=()=>{data.times.splice(i,1);data.when.splice(i,1);save();render()};li.append(b);ul.append(li)}}
+const segs=[...document.querySelectorAll('#insp button')],mk=()=>segs.forEach(b=>b.classList.toggle('on',+b.dataset.v===data.insp));segs.forEach(b=>b.onclick=()=>{data.insp=+b.dataset.v;save();mk()});mk();
+$('#clr').onclick=()=>{if(confirm('Delete all saved times?')){data.times=[];data.when=[];save();render()}};
+// ---- modals
+const openM=id=>{$(id).hidden=false},closeM=id=>{$(id).hidden=true};
+['#perf','#sett'].forEach(id=>{$(id).addEventListener('pointerdown',e=>{if(e.target===$(id))closeM(id)})});
+$('#perfx').onclick=()=>closeM('#perf');$('#settx').onclick=()=>closeM('#sett');$('#gear').onclick=()=>openM('#sett');
+// ---- settings: export / import
+$('#expb').onclick=()=>{const blob=new Blob([JSON.stringify({app:'twist-lab',version:1,exported:new Date().toISOString(),inspection:data.insp,times:data.times,when:data.when},null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='twist-lab-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000);$('#setmsg').textContent='Exported '+data.times.length+' solves.'};
+$('#impb').onclick=()=>$('#impf').click();
+$('#impf').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{
+ const j=JSON.parse(r.result),t=Array.isArray(j)?j:j&&j.times;if(!Array.isArray(t))throw 0;const w=!Array.isArray(j)&&Array.isArray(j.when)?j.when:[],rows=[];
+ t.forEach((x,i)=>{const v=Math.round(+x);if(v>0&&isFinite(v)){const ww=+w[i];rows.push([v,w[i]!=null&&isFinite(ww)?ww:null])}});
+ let all=rows;if($('#impmode').value==='merge'){const have=new Set(data.times.map((v,i)=>v+'|'+data.when[i])),mine=data.times.map((v,i)=>[v,data.when[i]]);all=mine.concat(rows.filter(x=>x[1]==null||!have.has(x[0]+'|'+x[1])));all.sort((p,q)=>(p[1]??-1)-(q[1]??-1))}
+ data.times=all.map(x=>x[0]);data.when=all.map(x=>x[1]);if([0,5,10,15].includes(j.inspection)&&$('#impmode').value==='replace'){data.insp=j.inspection;mk()}
+ save();render();$('#setmsg').textContent='Imported '+rows.length+' solves. You now have '+data.times.length+'.'}catch(err){$('#setmsg').textContent='That file is not a valid Twist Lab .json export.'}e.target.value=''};r.readAsText(f)};
+// ---- performance
+const med=a=>{const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
+const aoS=(a,n)=>a.map((_,i)=>i+1<n?null:avg(a.slice(i+1-n,i+1),n));
+const dur=s=>{s=Math.round(s/1000);const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?h+'h '+m+'m':m?m+'m '+(s%60)+'s':s+'s'};
+function chart(series){const W=600,H=230,L=50,R=12,T=12,B=26,all=series.flatMap(s=>s.y.filter(v=>v!=null));if(all.length<2)return'';
+ let lo=Math.min(...all),hi=Math.max(...all);if(hi===lo){hi+=1;lo-=1}const pd=(hi-lo)*.08;lo=Math.max(0,lo-pd);hi+=pd;const n=Math.max(...series.map(s=>s.y.length)),X=i=>L+(n<2?0:i/(n-1))*(W-L-R),Y=v=>T+(1-(v-lo)/(hi-lo))*(H-T-B);let g='';
+ for(let k=0;k<=4;k++){const v=lo+(hi-lo)*k/4,y=Y(v);g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'" stroke="#2f4a63"/><text x="'+(L-6)+'" y="'+(y+4)+'" text-anchor="end" fill="#8fb0b8" font-size="11">'+fmt(v)+'</text>'}
+ g+='<text x="'+L+'" y="'+(H-6)+'" fill="#8fb0b8" font-size="11">solve 1</text><text x="'+(W-R)+'" y="'+(H-6)+'" text-anchor="end" fill="#8fb0b8" font-size="11">'+n+'</text>';
+ for(const s of series){if(s.dots)s.y.forEach((v,i)=>{if(v!=null)g+='<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(v).toFixed(1)+'" r="2.6" fill="'+s.c+'" opacity=".85"/>'});
+  if(s.line){let d='',pen=false;s.y.forEach((v,i)=>{if(v==null){pen=false;return}d+=(pen?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1);pen=true});g+='<path d="'+d+'" fill="none" stroke="'+s.c+'" stroke-width="'+(s.w||2)+'" stroke-linejoin="round"/>'}}
+ return '<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto">'+g+'</svg>'}
+const legend=ss=>'<div class="row" style="justify-content:center;gap:6px">'+ss.map(s=>'<span class="chip"><i class="dot" style="background:'+s.c+'"></i>'+s.name+'</span>').join('')+'</div>';
+function hist(a){const lo=Math.min(...a),hi=Math.max(...a),bw=(hi-lo)/10||1,c=Array(10).fill(0),W=600,H=190,B=26,bar=W/10;a.forEach(v=>c[Math.min(9,Math.floor((v-lo)/bw))]++);const mx=Math.max(...c);let g='';
+ c.forEach((k,i)=>{const h=k/mx*(H-B-18);g+='<rect x="'+(i*bar+4)+'" y="'+(H-B-h)+'" width="'+(bar-8)+'" height="'+h+'" rx="6" fill="#5b91a3"/>'+(k?'<text x="'+(i*bar+bar/2)+'" y="'+(H-B-h-5)+'" text-anchor="middle" fill="#cfeae0" font-size="11">'+k+'</text>':'')});
+ [[0,'start'],[5,'middle'],[10,'end']].forEach(([i,an])=>{g+='<text x="'+Math.min(W-2,Math.max(2,i*bar))+'" y="'+(H-8)+'" text-anchor="'+an+'" fill="#8fb0b8" font-size="11">'+fmt(lo+bw*i)+'</text>'});return '<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto">'+g+'</svg>'}
+function perDay(){const now=new Date(),days=[];for(let i=13;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-i);days.push({d,k:d.toDateString(),c:0})}
+ data.when.forEach(x=>{if(x==null)return;const e=days.find(y=>y.k===new Date(x).toDateString());if(e)e.c++});const mx=Math.max(1,...days.map(d=>d.c));if(!days.some(d=>d.c))return'';
+ const W=600,H=170,B=24,bar=W/14;let g='';days.forEach((d,i)=>{const h=d.c/mx*(H-B-18);g+='<rect x="'+(i*bar+4)+'" y="'+(H-B-h)+'" width="'+(bar-8)+'" height="'+h+'" rx="6" fill="#8ee3c0"/>'+(d.c?'<text x="'+(i*bar+bar/2)+'" y="'+(H-B-h-5)+'" text-anchor="middle" fill="#cfeae0" font-size="11">'+d.c+'</text>':'')+(i%2?'':'<text x="'+(i*bar+bar/2)+'" y="'+(H-8)+'" text-anchor="middle" fill="#8fb0b8" font-size="10">'+d.d.getDate()+'/'+(d.d.getMonth()+1)+'</text>')});
+ return '<h3>Solves per day (last 14 days)</h3><svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto">'+g+'</svg>'}
+$('#perfb').onclick=()=>{const a=data.times,n=a.length,box=$('#perfbody');
+ if(n<2){box.innerHTML='<p class="muted">Do at least 2 solves to see your charts and stats.</p>';openM('#perf');return}
+ const sum=a.reduce((p,q)=>p+q,0),mean=sum/n,sd=Math.sqrt(a.reduce((p,q)=>p+(q-mean)**2,0)/n);let run=1e18,pbs=0;const pb=a.map(v=>{if(v<run){run=v;pbs++}return run});
+ const k=Math.max(3,Math.floor(n*.1)),m=x=>x.reduce((p,q)=>p+q,0)/x.length,first=m(a.slice(0,k)),last=m(a.slice(-k)),dl=first-last;
+ const today=data.when.filter(x=>x!=null&&new Date(x).toDateString()===new Date().toDateString()).length,byDay={};data.when.forEach(x=>{if(x!=null){const d=new Date(x).toDateString();byDay[d]=(byDay[d]||0)+1}});const busy=Math.max(0,...Object.values(byDay));
+ const items=[['Solves',n],['Best',fmt(Math.min(...a))],['Worst',fmt(Math.max(...a))],['Mean',fmt(mean)],['Median',fmt(med(a))],['Consistency (std dev)','±'+fmt(sd)],['Best ao5',fmt(bestAvg(a,5))],['Best ao12',fmt(bestAvg(a,12))],['Best ao50',fmt(bestAvg(a,50))],['Best ao100',fmt(bestAvg(a,100))],['Personal bests set',pbs],['Total solving time',dur(sum)],['First '+k+' average',fmt(first)],['Last '+k+' average',fmt(last)],['Improvement',(dl>=0?'−':'+')+fmt(Math.abs(dl))+' ('+Math.round(Math.abs(dl)/first*100)+'%)']];
+ if(Object.keys(byDay).length)items.push(['Solves today',today],['Busiest day',busy+' solves']);
+ const s1=[{y:a,c:'#8fb0b8',dots:true,name:'Solve'},{y:aoS(a,5),c:'#cfeae0',line:true,name:'ao5'},{y:aoS(a,12),c:'#f2c14e',line:true,name:'ao12'}];
+ box.innerHTML='<div class="stats">'+items.map(i=>'<div>'+i[0]+'<b>'+i[1]+'</b></div>').join('')+'</div><h3>Every solve, with averages</h3>'+chart(s1)+legend(s1)+'<h3>Personal best progression</h3>'+chart([{y:pb,c:'#8ee3c0',line:true,w:3}])+'<h3>Time distribution</h3>'+hist(a)+perDay();openM('#perf')};
+render();
+
+})();
+(()=>{
+const q=s=>document.querySelector(s),FACES='URFDLB';
+const COL={U:'#ffffff',R:'#e8272f',F:'#1fa653',D:'#ffd60a',L:'#ff8a00',B:'#1f6bff'};
+const CN={U:'WHITE',R:'RED',F:'GREEN',D:'YELLOW',L:'ORANGE',B:'BLUE'};
+const SIDE={U:'top',R:'right',F:'front',D:'bottom',L:'left',B:'back'};
+const chip=F=>'<span class="chip"><i class="dot" style="background:'+COL[F]+'"></i>'+CN[F]+'</span>';
+let linked=true,S,sel='U',moves=[],states=[],step=0;
+const msg=(t,bad)=>{const m=q('#msg');m.textContent=t;m.style.color=bad?'#ff7a9c':''};
+const showPlayer=()=>{q('#vEnter').hidden=true;q('#vSolve').hidden=false;scrollTo(0,0)},showEnter=()=>{q('#vSolve').hidden=true;q('#vEnter').hidden=false};
+// ---- 3D cube
+function make(stage,onTap){const cube=document.createElement('div');cube.className='cube';const els=[];
+ for(let f=0;f<6;f++){const fe=document.createElement('div');fe.className='face f-'+FACES[f];for(let i=0;i<9;i++){const s=document.createElement('div');s.className='s';s.dataset.i=9*f+i;fe.append(s);els.push(s)}cube.append(fe)}
+ stage.append(cube);const o={cube,els,a:-28,b:-38};
+ o.view=(a,b)=>{o.a=a;o.b=b;cube.style.transform='rotateX('+a+'deg) rotateY('+b+'deg)'};o.view(o.a,o.b);
+ let d=null;
+ stage.addEventListener('pointerdown',e=>{d={x:e.clientX,y:e.clientY,m:0};cube.classList.add('drag')});
+ addEventListener('pointermove',e=>{if(!d)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;d.x=e.clientX;d.y=e.clientY;d.m+=Math.abs(dx)+Math.abs(dy);if(d.m>6)o.view(Math.max(-89,Math.min(89,o.a-dy*.6)),o.b+dx*.6);if(d.m>6&&o.peer&&linked)o.peer.view(o.a,o.b)});
+ addEventListener('pointerup',e=>{if(!d)return;cube.classList.remove('drag');const t=document.elementFromPoint(e.clientX,e.clientY);if(d.m<=6&&onTap&&t&&t.dataset&&t.dataset.i)onTap(+t.dataset.i);d=null});
+ o.paint=(st,hl,sym)=>{o.els.forEach((el,k)=>{const c=st[k];el.style.backgroundColor=c?COL[c]:'';el.className='s'+(hl&&FACES[Math.floor(k/9)]===hl?' hl':'');el.textContent=hl&&k%9===4&&FACES[Math.floor(k/9)]===hl?sym:''})};
+ return o}
+const ed=make(q('#stage'),i=>{if(i%9!==4){S[i]=sel;face=FACES[Math.floor(i/9)];refresh()}});
+const rs=make(q('#stage2')),rs2=make(q('#stage3'));rs.peer=rs2;rs2.peer=rs;
+const mini=make(q('#mini'));mini.paint([...Array(54).keys()].map(k=>FACES[Math.floor(k/9)]));
+function reset(){S=Array(54).fill('');for(let f=0;f<6;f++)S[9*f+4]=FACES[f];showEnter();refresh()}
+const pal=q('#pal'),tabs=q('#tabs'),fg=q('#fg');let face='F';
+for(const F of FACES){const b=document.createElement('button');b.style.background=COL[F];b.dataset.f=F;b.setAttribute('aria-label',CN[F]);b.innerHTML='<span></span>';b.onclick=()=>{sel=F;refresh()};pal.append(b)}
+for(const F of FACES){const b=document.createElement('button');b.dataset.f=F;b.innerHTML='<i class="dot" style="background:'+COL[F]+'"></i>'+SIDE[F];b.onclick=()=>{face=F;ed.view(...VIEW[F]);refresh()};tabs.append(b)}
+for(let i=0;i<9;i++){const c=document.createElement('div');c.dataset.i=i;fg.append(c)}
+function refresh(){const f=FACES.indexOf(face);ed.paint(S);
+ [...tabs.children].forEach(b=>b.classList.toggle('on',b.dataset.f===face));
+ [...fg.children].forEach((c,i)=>{const v=S[9*f+i];c.style.background=v?COL[v]:'';c.className=i===4?'ctr':''});
+ [...pal.children].forEach(b=>{const n=S.filter(x=>x===b.dataset.f).length;b.firstChild.textContent=n+'/9';b.classList.toggle('on',b.dataset.f===sel);b.classList.toggle('done',n===9)})}
+let painting=false;const hit=e=>{const t=document.elementFromPoint(e.clientX,e.clientY);if(t&&t.parentNode===fg&&+t.dataset.i!==4){const k=9*FACES.indexOf(face)+ +t.dataset.i;if(S[k]!==sel){S[k]=sel;refresh()}}};
+fg.addEventListener('pointerdown',e=>{painting=true;hit(e)});addEventListener('pointermove',e=>{if(painting)hit(e)});addEventListener('pointerup',()=>painting=false);
+q('#reset').onclick=reset;
+// ---- solve
+q('#solve').disabled=true;msg('Loading solver…');
+setTimeout(()=>{try{Cube.initSolver();q('#solve').disabled=false;msg('Solver ready.')}catch(e){msg('Solver failed to load.',1)}},60);
+q('#solve').onclick=()=>{
+ for(const F of FACES){const n=S.filter(x=>x===F).length;if(n!==9)return msg('The '+CN[F]+' colour is used '+n+' times – each colour must appear exactly 9 times.',1)}
+ msg('Solving…');
+ setTimeout(()=>{try{
+  const str=S.join(''),sol=Cube.fromString(str).solve();if(sol==null)throw 0;
+  moves=sol.trim().split(/\s+/).filter(Boolean);
+  const t=Cube.fromString(str);if(moves.length)t.move(moves.join(' '));if(!t.isSolved())throw 0;
+  const cur=Cube.fromString(str);states=[cur.asString()];for(const m of moves){cur.move(m);states.push(cur.asString())}
+  step=0;showPlayer();show();msg(moves.length?'Solution found: '+moves.length+' moves.':'Already solved!')
+ }catch(e){msg("That cube isn't possible – a colour is probably wrong. Check each face against your cube.",1)}},40)};
+const VIEW={F:[-15,-15],R:[-15,-75],B:[-15,165],L:[-15,75],U:[-62,-15],D:[55,-15]};
+function show(){const n=moves.length,m=moves[step];if(!playing)anim.reset(states[step]);q('#prev').disabled=!step;q('#next').disabled=step>=n;q('#barfill').style.width=(n?step/n*100:100)+'%';
+ if(!m){rs.paint(states[step],null);rs2.paint(states[step],null);q('#count').textContent='Done';q('#move').textContent='🎉 Solved!';q('#why').innerHTML='';rs.view(-28,-38);rs2.view(-28,-38);return}
+ const f=m[0],mod=m[1]||'',sym=mod==="'"?'↺':mod==='2'?'½':'↻';
+ rs.paint(states[step],f,sym);rs2.paint(states[step+1],f,'');rs.view(...VIEW[f]);rs2.view(...VIEW[f]);
+ q('#count').textContent='Move '+(step+1)+' of '+n;q('#move').textContent=f+mod+' '+sym;
+ q('#why').innerHTML='Turn the '+chip(f)+' centre face (the '+SIDE[f]+' side) <b>'+(mod==="'"?'anticlockwise ¼ turn':mod==='2'?'half turn (180°)':'clockwise ¼ turn')+'</b>.<div class="muted">Clockwise = as if looking straight at that face. Keep green facing you and white on top.</div>'}
+q('#next').onclick=()=>{if(step<moves.length){step++;show()}};q('#prev').onclick=()=>{if(step>0){step--;show()}};
+// ---- camera
+const SC=['F','R','B','L','U','D'];
+function steps(){const side=mirror?'left':'right',same='Turn it <b>the same way again</b>.';return[
+ {l:['<b>Start position:</b> '+chip('F')+' centre pointing at the camera, '+chip('U')+' centre on top.'],see:['F','U','top edge']},
+ {l:['Turn the cube sideways so the face on the <b>'+side+'</b> of the picture swings round to face the camera. Keep '+chip('U')+' on top.'],see:['R','U','top edge']},
+ {l:[same+' Keep '+chip('U')+' on top.'],see:['B','U','top edge']},
+ {l:[same+' Keep '+chip('U')+' on top.'],see:['L','U','top edge']},
+ {l:['Turn it the same way <b>one more time</b>. '+chip('F')+' points at the camera again.','Now tilt the <b>top of the cube toward the camera</b> until the '+chip('U')+' centre faces the camera.'],see:['U','B','top edge','F','bottom edge']},
+ {l:['Tilt the <b>top of the cube away from the camera</b>. '+chip('F')+' comes back to face the camera – <b>keep tilting the same way</b> until the '+chip('D')+' centre faces the camera.'],see:['D','F','top edge','B','bottom edge']}]}
+let mirror=false,dflip=false,auto=false;
+function applyMini(){q('#mini').style.transform=(mirror!==dflip)?'scaleX(-1)':''}
+function setMirror(m){mirror=m;q('#vid').style.transform=m?'scaleX(-1)':'';applyMini();q('#mir').textContent=m?'↔ Mirrored: on':'↔ Mirrored: off';if(!q('#cam').hidden)camStep()}
+function lab([r,g,b]){const f=v=>{v/=255;return v>.04045?Math.pow((v+.055)/1.055,2.4):v/12.92},R=f(r),G=f(g),B=f(b),h=t=>t>.008856?Math.cbrt(t):7.787*t+16/116,
+ X=(.4124*R+.3576*G+.1805*B)/.95047,Y=.2126*R+.7152*G+.0722*B,Z=(.0193*R+.1192*G+.9505*B)/1.08883;return[116*h(Y)-16,500*(h(X)-h(Y)),200*(h(Y)-h(Z))]}
+const dist=(a,b)=>.35*(a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2,hex=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16));
+const NOM=FACES.split('').map(F=>lab(hex(COL[F])));
+let stream,si=0,raw={},buf=[],curId,tick,refs=NOM.slice(),cd0=0,hold=0,sig='',stab=0,lastOk=0,low=false,lumCv;
+const cls=(rgb,R)=>{const l=lab(rgb);let b=0,bd=1e9,sd=1e9;R.forEach((r,i)=>{const d=dist(l,r);if(d<bd){sd=bd;bd=d;b=i}else if(d<sd)sd=d});return{L:FACES[b],d:bd,m:sd/(bd||1)}};
+const prog=make(q('#prog'));
+function sample(){const v=q('#vid'),cv=q('#cv'),vw=v.videoWidth,vh=v.videoHeight;if(!vw)return null;cv.width=vw;cv.height=vh;const x=cv.getContext('2d',{willReadFrequently:true});x.drawImage(v,0,0);
+ const sc=Math.min(v.clientWidth/vw,v.clientHeight/vh),side=.6*Math.min(v.clientWidth,v.clientHeight)/sc,cell=side/3,x0=vw/2-side/2,y0=vh/2-side/2,out=[];
+ for(let i=0;i<9;i++){const w=Math.max(2,Math.round(cell*.4)),d=x.getImageData(Math.round(x0+(i%3)*cell+cell*.3),Math.round(y0+Math.floor(i/3)*cell+cell*.3),w,w).data,px=[[],[],[]];
+  for(let k=0;k<d.length;k+=4){px[0].push(d[k]);px[1].push(d[k+1]);px[2].push(d[k+2])}
+  out.push(px.map(a=>{a.sort((p,r)=>p-r);return a[a.length>>1]}))}
+ return out}
+function stopCam(){clearInterval(tick);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;q('#cam').hidden=true;q('#cd').textContent='';document.body.classList.remove('camopen')}
+function camStep(){const F=SC[si],st=steps()[si],sd=st.see,RN={F:'R',R:'B',B:'L',L:'F',U:'R',D:'R'}[F];
+ q('#step').innerHTML='<b>Face '+(si+1)+'/6 – scan the '+chip(F)+' face</b><ol style="margin:4px 0;padding-left:20px">'+st.l.map(x=>'<li>'+x+'</li>').join('')+'</ol><div class="muted">You should see '+chip(sd[0])+' in the middle, '+chip(sd[1])+' along the '+sd[2]+(sd[3]?', '+chip(sd[3])+' along the '+sd[4]:'')+', '+chip(RN)+' along the <b>'+(mirror?'left':'right')+'</b> edge. Directions are from the camera\'s point of view.</div>';
+ q('#grid').style.setProperty('--t',COL[F]);q('#back').disabled=!si;
+ const T={F:[0,0],R:[0,-90],B:[0,180],L:[0,90],U:[-90,0],D:[90,0]}[F];mini.cube.style.transform='rotateX(-25deg) rotateY(-30deg) rotateX('+T[0]+'deg) rotateY('+T[1]+'deg)'}
+function doCapture(){if(!buf.length||q('#cam').hidden)return;const F=SC[si],f=FACES.indexOf(F);
+ const avg=[...Array(9).keys()].map(i=>[0,1,2].map(c=>buf.reduce((a,s)=>a+s[i][c],0)/buf.length));
+ raw[F]=avg;refs[f]=lab(avg[4]);hold=performance.now()+1500;cd0=0;q('#cd').textContent='';
+ for(let i=0;i<9;i++)S[9*f+i]=i===4?F:cls(avg[i],refs).L;
+ face=F;refresh();prog.paint(S);prog.view(...VIEW[F]);si++;buf=[];
+ if(si<6)return camStep();
+ for(const G of SC){const g=FACES.indexOf(G);for(let i=0;i<9;i++)S[9*g+i]=i===4?G:cls(raw[G][i],refs).L}
+ stopCam();refresh();ed.view(-28,-38);msg('Scan complete. Spin the cube and check every face. Pick a colour, then tap or drag on the squares to fix any mistakes.')}
+async function openCam(id){if(stream)stream.getTracks().forEach(t=>t.stop());
+ const base={width:{ideal:1280},height:{ideal:720}};
+ stream=await navigator.mediaDevices.getUserMedia({video:id?{...base,deviceId:{exact:id}}:{...base,facingMode:{ideal:'environment'}},audio:false});
+ const v=q('#vid');v.srcObject=stream;await v.play();const tr=stream.getVideoTracks()[0],se=tr.getSettings();curId=se.deviceId;
+ setMirror(se.facingMode?se.facingMode!=='environment':!/back|rear|environment/i.test(tr.label));
+ const n=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');q('#flip').hidden=n.length<2;q('#flip').n=n;
+ const g=q('#grid'),s=.6*Math.min(v.clientWidth,v.clientHeight);g.style.width=g.style.height=s+'px';
+ clearInterval(tick);tick=setInterval(()=>{const s=sample();if(!s)return;buf.push(s);if(buf.length>4)buf.shift();
+  lumCv=lumCv||document.createElement('canvas');lumCv.width=lumCv.height=8;const lx=lumCv.getContext('2d',{willReadFrequently:true});lx.drawImage(q('#vid'),0,0,8,8);const ld=lx.getImageData(0,0,8,8).data;let fm=0;for(let k=0;k<ld.length;k+=4)fm+=.2126*ld[k]+.7152*ld[k+1]+.0722*ld[k+2];fm/=64;low=fm<55||Math.max(...s.map(c=>.2126*c[0]+.7152*c[1]+.0722*c[2]))<85;q('#low').hidden=!low;
+  const T=FACES.indexOf(SC[si]),live=refs.slice();live[T]=lab(s[4]);const res=s.map(c=>cls(c,live));
+  [...q('#grid').children].forEach((c,i)=>c.firstChild.style.setProperty('--c',COL[res[mirror?Math.floor(i/3)*3+2-i%3:i].L]));
+  const ok=!low&&cls(s[4],refs).L===SC[si]&&res.every(r=>r.d<4500&&r.m>1.15),now=performance.now();if(ok)lastOk=now;
+  if(auto&&now>hold&&(ok||(cd0&&now-lastOk<900))){if(!cd0)cd0=now;const left=3-(now-cd0)/1000;if(left<=0)doCapture();else q('#cd').textContent=Math.ceil(left)}else{cd0=0;q('#cd').textContent=''}},150)}
+q('#scan').onclick=async()=>{try{reset();refs=NOM.slice();raw={};buf=[];si=0;prog.paint(S);q('#cam').hidden=false;document.body.classList.add('camopen');camStep();await openCam()}catch(e){stopCam();msg('Camera not available ('+(e.message||e.name)+'). You can still paint the cube by hand.',1)}};
+q('#flip').onclick=async()=>{const n=q('#flip').n,i=(n.findIndex(d=>d.deviceId===curId)+1)%n.length;try{await openCam(n[i].deviceId)}catch(e){msg('Could not switch camera.',1)}};
+q('#mir').onclick=()=>setMirror(!mirror);q('#dflip').onclick=()=>{dflip=!dflip;applyMini()};
+q('#autob').onclick=()=>{auto=!auto;q('#autob').textContent='⏱ Auto: '+(auto?'on':'off');cd0=0;q('#cd').textContent=''};
+q('#stopcam').onclick=stopCam;q('#back').onclick=()=>{if(si>0){si--;camStep()}};q('#cap').onclick=doCapture;
+addEventListener('keydown',e=>{if(e.code==='Space'&&!q('#cam').hidden){e.preventDefault();doCapture()}});
+
+// ---- animated cube (27 cubies, real layer turns)
+const AX={R:['X',90],L:['X',-90],U:['Y',-90],D:['Y',90],F:['Z',90],B:['Z',-90]};
+const LAY={R:c=>c.x==1,L:c=>c.x==-1,U:c=>c.y==1,D:c=>c.y==-1,F:c=>c.z==1,B:c=>c.z==-1};
+const info=(f,x,y,z)=>({U:y==1&&[0,z+1,x+1],R:x==1&&[1,1-y,1-z],F:z==1&&[2,1-y,x+1],D:y==-1&&[3,1-z,x+1],L:x==-1&&[4,1-y,z+1],B:z==-1&&[5,1-y,1-x]})[f];
+function makeAnim(stage){const cube=document.createElement('div');cube.className='cube';const VT='transform 1.9s cubic-bezier(.45,.05,.55,.95)';cube.style.transition=VT;stage.append(cube);const cs=[];
+ for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++)for(let z=-1;z<=1;z++){const el=document.createElement('div');el.className='cb',fs={};
+  for(const F of FACES){const f=document.createElement('div');f.className='cf f-'+F;const i=document.createElement('i');f.append(i);el.append(f);fs[F]=i}
+  const tr='translate3d(calc(var(--c)*'+x+'),calc(var(--c)*'+(-y)+'),calc(var(--c)*'+z+'))',base='rotateX(0deg) rotateY(0deg) rotateZ(0deg) '+tr;el.style.transform=base;cube.append(el);cs.push({el,x,y,z,fs,base,tr})}
+ const o={cube,a:-25,b:-35};o.view=(a,b)=>{o.a=a;o.b=b;cube.style.transform='rotateX('+a+'deg) rotateY('+b+'deg)'};o.view(-25,-35);
+ let d=null;stage.addEventListener('pointerdown',e=>{d={x:e.clientX,y:e.clientY};cube.style.transition='none'});
+ addEventListener('pointermove',e=>{if(!d)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;d.x=e.clientX;d.y=e.clientY;o.view(Math.max(-89,Math.min(89,o.a-dy*.6)),o.b+dx*.6)});
+ addEventListener('pointerup',()=>{if(d){cube.style.transition=VT;d=null}});
+ o.paint=st=>{for(const c of cs)for(const F of FACES){const k=info(F,c.x,c.y,c.z);c.fs[F].style.backgroundColor=k?COL[st[9*k[0]+3*k[1]+k[2]]]:'transparent';c.fs[F].style.opacity=k?1:0}};
+ o.reset=st=>{cs.forEach(c=>{c.el.style.transition='none';c.el.style.transform=c.base});o.paint(st);cube.offsetWidth};
+ o.turn=(m,ms)=>new Promise(res=>{const[ax,ang]=AX[m[0]],a=ang*(m[1]==="'"?-1:m[1]==='2'?2:1),T={X:0,Y:0,Z:0};T[ax]=a;
+  cs.forEach(c=>{if(LAY[m[0]](c)){c.el.style.transition='transform '+ms+'ms cubic-bezier(.45,.05,.55,.95)';c.el.style.transform='rotateX('+T.X+'deg) rotateY('+T.Y+'deg) rotateZ('+T.Z+'deg) '+c.tr}});setTimeout(res,ms+80)});
+ o.focus=m=>cs.forEach(c=>{const on=!m||LAY[m[0]](c);for(const F of FACES)c.fs[F].style.opacity=info(F,c.x,c.y,c.z)?(on?1:.28):0});
+ return o}
+const anim=makeAnim(q('#stage4'));let playing=false,stopF=false,slow=true;const dur=m=>(m[1]==='2'?180:90)*(slow?24:12);
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const say=m=>{const f=m[0],mod=m[1]||'';return 'Turn the '+chip(f)+' centre face (the '+SIDE[f]+' side) <b>'+(mod==="'"?'anticlockwise ¼ turn':mod==='2'?'half turn (180°)':'clockwise ¼ turn')+'</b>.'};
+const HOLD=[-25,-35],AV=m=>'UFR'.includes(m[0])?HOLD:VIEW[m[0]];
+async function playAnim(all){if(playing||step>=moves.length)return;playing=true;stopF=false;const start=step,end=all?moves.length:start+1;
+ anim.reset(states[start]);anim.view(...HOLD);
+ for(let t=5;t>0&&!stopF;t--){q('#acd').textContent=t;q('#banner').innerHTML='<b>Get ready.</b> Hold your cube like the model: '+chip('F')+' centre facing you, '+chip('U')+' centre on top.';await wait(1000)}
+ q('#acd').textContent='';
+ for(let i=start;i<end&&!stopF;i++){const m=moves[i],hid=!'UFR'.includes(m[0]),half=m[1]==='2';if(all){step=i;show()}
+  const v=AV(m),chg=Math.abs(anim.a-v[0])>1||Math.abs(anim.b-v[1])>1;anim.reset(states[i]);anim.view(...v);anim.focus(m);
+  q('#banner').innerHTML='<div style="font-size:2rem;font-weight:900;color:var(--hi)">'+m+(half?' ↻↻':m[1]==="'"?' ↺':' ↻')+'</div><b>Move '+(i+1)+' of '+moves.length+':</b> '+say(m)+(half?'<br>Half turn: the bright layer will rotate a full 180°. Either direction works.':'')+(hid?'<br>The camera moved to show the '+SIDE[m[0]]+' side. Your cube stays held the same way.':'');
+  await wait(chg?4300:2300);if(stopF)break;await anim.turn(m,dur(m));anim.reset(states[i+1]);await wait(2200)}
+ if(all&&!stopF){step=end;playing=false;show()}
+ if(!all&&!stopF){await wait(1800);anim.reset(states[start])}
+ playing=false;if(stopF)anim.reset(states[step]);q('#banner').innerHTML=stopF?'Stopped.':'Done. Press play to watch again.'}
+const sp=document.createElement('button');sp.className='big';sp.id='aspeed';sp.textContent='🐢 Speed: slow';q('#astop').after(sp);sp.onclick=()=>{slow=!slow;sp.textContent=slow?'🐢 Speed: slow':'🐇 Speed: normal'};
+q('#aplay').onclick=()=>playAnim(false);q('#aall').onclick=()=>playAnim(true);q('#astop').onclick=()=>{stopF=true};
+['#next','#prev'].forEach(i=>q(i).addEventListener('click',()=>{stopF=true}));
+document.querySelectorAll('#modeSeg button').forEach(b=>b.onclick=()=>{stopF=true;const a=b.dataset.m==='anim';q('#pairBox').hidden=a;q('#animBox').hidden=!a;document.querySelectorAll('#modeSeg button').forEach(x=>x.classList.toggle('on',x===b));if(a){anim.view(...HOLD);anim.reset(states[step]||states[0]);q('#banner').innerHTML='Press play. You get 5 seconds to hold your cube the right way, then watch the turn.'}});
+q('#edit').onclick=showEnter;q('#link').onclick=()=>{linked=!linked;q('#link').textContent=linked?'🔗 Linked':'⛓ Unlinked'};q('#paintbtn').onclick=()=>q('#painter').scrollIntoView({behavior:'smooth'});
+addEventListener('keydown',e=>{if(!q('#pgS').hidden&&!q('#vSolve').hidden){if(e.key==='ArrowRight')q('#next').click();if(e.key==='ArrowLeft')q('#prev').click()}});
+reset();
+
+
+})();
+(()=>{const T=document.querySelector('#pgT'),S=document.querySelector('#pgS'),tabs=[...document.querySelectorAll('.tabbar a')];
+function route(){const s=location.hash==='#solve';T.hidden=s;S.hidden=!s;tabs.forEach(a=>a.classList.toggle('on',(a.getAttribute('href')==='#solve')===s));scrollTo(0,0)}
+addEventListener('hashchange',route);route();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})})();
+</script></body></html>
