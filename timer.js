@@ -24,7 +24,7 @@ $('#sB5').textContent=fmt(bestAvg(a,5));$('#sB12').textContent=fmt(bestAvg(a,12)
 $('#sMean').textContent=fmt(a.length?a.reduce((p,q)=>p+q,0)/a.length:null);
 const best=a.length?Math.min(...a):0,ul=$('#list');ul.innerHTML='';
 for(let i=a.length-1;i>=0;i--){const li=document.createElement('li');li.innerHTML='<span>'+(i+1)+'. '+(a[i]===best?'🏆 ':'')+fmt(a[i])+'</span>';const b=document.createElement('button');b.textContent='✕';b.setAttribute('aria-label','Delete');b.onclick=()=>{data.times.splice(i,1);save();render()};li.append(b);ul.append(li)}}
-$('#insp').value=data.insp;$('#insp').onchange=e=>{data.insp=+e.target.value;save()};
+const segs=[...document.querySelectorAll('#insp button')],mk=()=>segs.forEach(b=>b.classList.toggle('on',+b.dataset.v===data.insp));segs.forEach(b=>b.onclick=()=>{data.insp=+b.dataset.v;save();mk()});mk();
 $('#clr').onclick=()=>{if(confirm('Delete all saved times?')){data.times=[];save();render()}};
 render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});

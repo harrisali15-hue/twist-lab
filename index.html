@@ -1,13 +1,13 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#131b2b"><link rel="manifest" href="manifest.json"><link rel="icon" href="icons/favicon.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="stylesheet" href="style.css"><title>Twist Lab – Timer</title></head><body>
-<header><a class="brand" href="index.html"><img src="icons/favicon.png" alt="">Twist Lab</a><nav><a class="on" href="index.html">⏱ Timer</a><a href="solver.html">🧩 Solver</a></nav></header>
-<main class="two"><div class="col">
-<div id="padwrap"><div id="pad" role="button" tabindex="0" aria-label="Timer"><div id="disp">0.00</div><div id="hint" class="muted">Tap to start</div></div></div>
-<div class="card row"><label class="muted" for="insp">Inspection time</label>
-<select id="insp"><option value="0">Off</option><option value="5">5 s</option><option value="10">10 s</option><option value="15">15 s</option></select></div>
-<p class="muted">Saved on this device. The space bar also works on a keyboard.</p>
+<header class="top"><a class="brand" href="index.html"><img src="icons/favicon.png" alt="">Twist Lab</a></header>
+<main>
+<div class="seg" id="insp"><span class="muted">Inspection</span><button data-v="0">Off</button><button data-v="5">5s</button><button data-v="10">10s</button><button data-v="15">15s</button></div>
+<div class="two"><div class="col">
+<div id="padwrap"><div id="pad" role="button" tabindex="0" aria-label="Timer"><div id="disp">0.00</div><div id="hint" class="muted">Tap anywhere here to start</div></div></div>
 </div><div class="col">
 <div class="stats"><div>Best<b id="sBest">–</b></div><div>ao5<b id="sA5">–</b></div><div>ao12<b id="sA12">–</b></div><div>Solves<b id="sN">0</b></div></div>
 <div class="stats"><div>Best ao5<b id="sB5">–</b></div><div>Best ao12<b id="sB12">–</b></div><div>Mean<b id="sMean">–</b></div></div>
-<h2>History</h2><div class="card"><ol id="list"></ol><div class="row" style="margin-top:8px"><button id="clr">Clear all</button></div></div>
-</div></main><script src="timer.js"></script></body></html>
+<details class="card" open><summary>History</summary><ol id="list"></ol><div class="row" style="margin-top:8px"><button id="clr">Clear all</button></div></details>
+</div></div></main>
+<nav class="tabbar"><a href="index.html" class="on"><b>⏱</b>Timer</a><a href="solver.html"><b>🧩</b>Solve</a></nav><script src="timer.js"></script></body></html>
