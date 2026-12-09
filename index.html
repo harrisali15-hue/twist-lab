@@ -120,12 +120,17 @@ details summary{font-weight:800;cursor:pointer;font-size:1.1rem;margin-bottom:6p
 .rtabs{display:flex;border-bottom:1px solid var(--line);margin:12px 0 4px}.rtabs button{background:none!important;border:0!important;border-radius:0;box-shadow:none;min-height:44px;padding:8px 2px;color:var(--mut);position:relative;flex:1;font-size:.9rem}
 .rtabs button.on{color:#8ab4f8}.rtabs button.on::after{content:'';position:absolute;left:18%;right:18%;bottom:-1px;height:4px;border-radius:4px 4px 0 0;background:#8ab4f8}
 .stkc{position:relative;touch-action:pan-y;margin-top:6px}.stkt{position:absolute;top:2px;transform:translateX(-50%);background:#1b2a3fee;border:1px solid var(--line);border-radius:12px;padding:6px 10px;font-size:.85rem;white-space:nowrap;pointer-events:none}
+.sheet{width:min(100%,900px);padding:24px 22px calc(34px + env(safe-area-inset-bottom))}
+@media(min-width:700px){.modal{align-items:center}.sheet{border-radius:28px;max-height:90vh;padding:30px 32px 34px}}
+.pcard{background:#ffffff08;border:1px solid var(--line);border-radius:22px;padding:22px 20px;margin:24px 0}
+.pcard h3{margin:0 0 16px;font-size:1.1rem}.ph3{margin:30px 0 14px!important;font-size:1.15rem}
+.sheet .pst{grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:14px}.sheet .pst div{padding:18px 10px}
 </style></head><body>
 <header class="top"><a class="brand" href="#timer"><img src="icons/favicon.png" alt="">Twist Lab</a><button id="gear" aria-label="Settings">⚙️</button></header>
 <main><section id="pgT"><div class="card wrapban" id="wrapban" hidden><div><b>🎁 Your <span id="wrapyr"></span> Wrapped is here</b><div class="muted">Your cubing year as a story · until 20 December</div></div><button class="pri" id="wrapb2">Watch</button></div>
 <div class="seg" id="insp"><span class="muted">Inspection</span><button data-v="0">Off</button><button data-v="5">5s</button><button data-v="10">10s</button><button data-v="15">15s</button></div>
 <div class="two"><div class="col">
-<div id="padwrap"><div id="pad" role="button" tabindex="0" aria-label="Timer"><div id="disp">0.00</div><div id="hint" class="muted">Tap anywhere here to start</div></div></div>
+<div id="padwrap"><div id="pad" role="button" tabindex="0" aria-label="Timer"><div id="disp">0.00</div><div id="hint" class="muted">Tap here or press Space to start</div></div></div>
 </div><div class="col">
 <button id="perfb" class="pri big" style="width:100%;margin-bottom:10px">📊 Performance</button>
 <div class="stats"><div>Best<b id="sBest">–</b></div><div>ao5<b id="sA5">–</b></div><div>ao12<b id="sA12">–</b></div><div>Solves<b id="sN">0</b></div></div>
@@ -2223,13 +2228,17 @@ const pad=$('#pad'),disp=$('#disp'),hint=$('#hint'),wrap=$('#padwrap');
 function expand(){if(pad.classList.contains('full'))return;const r=pad.getBoundingClientRect();wrap.style.height=r.height+'px';Object.assign(pad.style,{position:'fixed',top:r.top+'px',left:r.left+'px',width:r.width+'px',height:r.height+'px',zIndex:50,margin:0});pad.getBoundingClientRect();pad.classList.add('full');Object.assign(pad.style,{top:'0px',left:'0px',width:'100vw',height:'100dvh'})}
 function collapse(){if(!pad.classList.contains('full'))return;const r=wrap.getBoundingClientRect();pad.classList.remove('full');Object.assign(pad.style,{top:r.top+'px',left:r.left+'px',width:r.width+'px',height:r.height+'px'});setTimeout(()=>{pad.removeAttribute('style');wrap.style.height=''},480)}
 function set(s,h){state=s;pad.classList.remove('insp','run','place');if(s==='inspect')pad.classList.add('insp');if(s==='place')pad.classList.add('place');if(s==='run')pad.classList.add('run');hint.innerHTML=h}
-function startRun(){expand();cancelAnimationFrame(raf);t0=performance.now();set('run','Tap to stop');const f=()=>{disp.textContent=fmt(performance.now()-t0);raf=requestAnimationFrame(f)};f()}
+function startRun(){expand();cancelAnimationFrame(raf);t0=performance.now();set('run','Tap or press any key to stop');const f=()=>{disp.textContent=fmt(performance.now()-t0);raf=requestAnimationFrame(f)};f()}
 function startPlace(){cancelAnimationFrame(raf);expand();const end=performance.now()+3000;set('place','');const f=()=>{const left=end-performance.now();if(left<=0){startRun();return}const k=Math.ceil(left/1000);disp.textContent=k;hint.innerHTML='Put the cube <b>down on a surface</b> and take your hands off.<br>Your solve starts in '+k+'… <span class="muted">(tap to start now)</span>';raf=requestAnimationFrame(f)};f()}
 function startInspect(){expand();inspEnd=performance.now()+data.insp*1000;set('inspect','Inspect your cube. Tap when ready.');const f=()=>{const left=inspEnd-performance.now();if(left<=0){startPlace();return}disp.textContent=Math.ceil(left/1000);raf=requestAnimationFrame(f)};f()}
-function stop(){cancelAnimationFrame(raf);const t=Math.round(performance.now()-t0);disp.textContent=fmt(t);data.times.push(t);data.when.push(Date.now());save();set('idle','Tap to start');render();collapse()}
+function stop(){cancelAnimationFrame(raf);const t=Math.round(performance.now()-t0);disp.textContent=fmt(t);data.times.push(t);data.when.push(Date.now());save();set('idle','Tap here or press Space');render();collapse()}
 function press(){if(state==='idle'){data.insp>0?startInspect():startRun()}else if(state==='inspect')startPlace();else if(state==='place'){cancelAnimationFrame(raf);startRun()}else stop()}
 pad.addEventListener('pointerdown',e=>{e.preventDefault();press()});
-addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&!$('#pgT').hidden&&!document.querySelector('.modal:not([hidden])')&&$('#wrapov').hidden){e.preventDefault();press()}});
+const keysOk=()=>!$('#pgT').hidden&&!document.querySelector('.modal:not([hidden])')&&$('#wrapov').hidden&&$('#cam').hidden,isSp=e=>e.code==='Space'||e.key===' '||e.key==='Spacebar';
+addEventListener('keydown',e=>{if(!keysOk()||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(state==='run'){e.preventDefault();stop();return}
+ if(isSp(e)){e.preventDefault();const a=document.activeElement;if(a&&a!==document.body&&a.blur)a.blur();press()}},true);
+addEventListener('keyup',e=>{if(isSp(e)&&keysOk())e.preventDefault()},true);
 function render(){const a=data.times;
 $('#sBest').textContent=fmt(a.length?Math.min(...a):null);$('#sA5').textContent=fmt(avg(a,5));$('#sA12').textContent=fmt(avg(a,12));
 $('#sB5').textContent=fmt(bestAvg(a,5));$('#sB12').textContent=fmt(bestAvg(a,12));$('#sN').textContent=a.length;
@@ -2329,7 +2338,7 @@ $('#perfb').onclick=()=>{const a=data.times,n=a.length,box=$('#perfbody');
  const items=[['Solves',n],['Best',fmt(Math.min(...a))],['Worst',fmt(Math.max(...a))],['Mean',fmt(mean)],['Median',fmt(med(a))],['Consistency (std dev)','±'+fmt(sd)],['Best ao5',fmt(bestAvg(a,5))],['Best ao12',fmt(bestAvg(a,12))],['Best ao50',fmt(bestAvg(a,50))],['Best ao100',fmt(bestAvg(a,100))],['Personal bests set',pbs],['Total solving time',dur(sum)],['First '+k+' average',fmt(first)],['Last '+k+' average',fmt(last)],['Improvement',(dl>=0?'−':'+')+fmt(Math.abs(dl))+' ('+Math.round(Math.abs(dl)/first*100)+'%)']];
  if(Object.keys(byDay).length)items.push(['Solves today',today],['Busiest day',busy+' solves']);
  const s1=[{y:a,c:'#8fb0b8',dots:true,name:'Solve'},{y:aoS(a,5),c:'#cfeae0',line:true,name:'ao5'},{y:aoS(a,12),c:'#f2c14e',line:true,name:'ao12'}];
- box.innerHTML=stockHTML()+'<div class="stats">'+items.map(i=>'<div>'+i[0]+'<b>'+i[1]+'</b></div>').join('')+'</div><h3>Every solve, with averages</h3>'+chart(s1)+legend(s1)+'<h3>Personal best progression</h3>'+chart([{y:pb,c:'#8ee3c0',line:true,w:3}])+'<h3>Time distribution</h3>'+hist(a)+perDay();openM('#perf');initStock()};
+ const pd=perDay();box.innerHTML='<div class="pcard">'+stockHTML()+'</div><h3 class="ph3">Your numbers</h3><div class="stats pst">'+items.map(i=>'<div>'+i[0]+'<b>'+i[1]+'</b></div>').join('')+'</div><div class="pcard"><h3>Every solve, with averages</h3>'+chart(s1)+legend(s1)+'</div><div class="pcard"><h3>Personal best progression</h3>'+chart([{y:pb,c:'#8ee3c0',line:true,w:3}])+'</div><div class="pcard"><h3>Time distribution</h3>'+hist(a)+'</div>'+(pd?'<div class="pcard">'+pd+'</div>':'');openM('#perf');initStock()};
 render();
 
 })();
